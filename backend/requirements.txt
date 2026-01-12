@@ -1,0 +1,5 @@
+Flask==3.0.0
+flask-cors==4.0.0
+PyMuPDF==1.24.10
+gspread==5.12.4
+google-auth==2.35.0

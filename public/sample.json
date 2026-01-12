@@ -1,0 +1,79 @@
+{
+  "personal": {
+    "name": "John Doe",
+    "email": "john.doe@example.com",
+    "phone": "+1 (555) 123-4567",
+    "location": "San Francisco, CA",
+    "linkedin": "https://www.linkedin.com/in/johndoe",
+    "github": "https://github.com/johndoe"
+  },
+  "experience": [
+    {
+      "company": "Dgraph Labs",
+      "role": "Software Engineer",
+      "location": "Palo Alto, CA",
+      "start": "Sep 2022",
+      "end": "Jul 2024",
+      "bullets": [
+        "Developed a domain-specific RAG chatbot, enhancing conversational AI quality.",
+        "Optimized RAG workflows with OCR, PII masking, and vector indexing.",
+        "Built monitoring with Prometheus and Grafana to reduce downtime by 30%."
+      ]
+    },
+    {
+      "company": "Tata Consultancy Services",
+      "role": "System Engineer",
+      "location": "Pune, India",
+      "start": "Jul 2021",
+      "end": "Aug 2022",
+      "bullets": [
+        "Built high-performance platforms on AWS (Lambda, SageMaker).",
+        "Developed ML models with MLOps CI/CD pipelines.",
+        "Automated document processing using AWS Textract/Comprehend."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "institution": "University at Buffalo",
+      "degree": "Master of Science in Computer Science (AI/ML)",
+      "gpa": "3.92/4.00",
+      "location": "Buffalo, NY",
+      "start": "Aug 2024",
+      "end": "Dec 2025",
+      "coursework": [
+        "Machine Learning",
+        "Deep Learning",
+        "Distributed Systems",
+        "Operating Systems"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "title": "Multi-Model Training System with GRPO",
+      "start": "Jan 2024",
+      "end": "May 2024",
+      "bullets": [
+        "Built distributed training with 1.5B student and 7B reward model.",
+        "Implemented GRPO with an adaptive feedback loop."
+      ]
+    },
+    {
+      "title": "JouleTrace: Energy Measurement Framework",
+      "start": "Sep 2023",
+      "end": "Dec 2023",
+      "bullets": [
+        "Integrated Intel RAPL and PCM counters via FastAPI.",
+        "Deployed asynchronous orchestration with Celery and Docker."
+      ]
+    }
+  ],
+  "skills": {
+    "Languages": "Python, Go, Java, SQL, JavaScript",
+    "AI/ML": "PyTorch, TensorFlow, Hugging Face, LLM Fine-tuning, NLP",
+    "Cloud/Infrastructure": "AWS (SageMaker, Lambda, Bedrock), Docker, Kubernetes",
+    "Systems": "Distributed Computing, Fault Tolerance, Raft",
+    "Monitoring/Security": "Prometheus, Grafana, Data Encryption, Access Controls"
+  }
+}

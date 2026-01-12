@@ -1,16 +1,103 @@
-# React + Vite
+# Resume Editor (React + Vite)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Interactive LaTeX resume editor with live PDF preview. Now supports loading JSON to dynamically populate Personal Info, Experience, Education, Projects, and Skills.
 
-Currently, two official plugins are available:
+## Getting Started
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- Frontend
+  - Install deps: `npm install`
+  - Run dev server: `npm run dev`
+- Backend (PDF compilation)
+  - Requires `pdflatex` on PATH (TeX Live/MacTeX)
+  - Install Python deps: `pip install flask flask-cors`
+  - Start server: `python backend/server.py`
 
-## React Compiler
+Open the app (default Vite dev URL), edit fields, and see live PDF preview. The frontend posts your LaTeX to the Flask backend at `http://localhost:5000/compile`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Common header actions:
+- Load JSON via button, paste, or bundled sample
+- Copy JSON of current state to clipboard
+- Download LaTeX source (`.tex`)
+- Download compiled PDF (once ready)
 
-## Expanding the ESLint configuration
+## JSON-Driven Resume
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+You can load JSON by:
+- Clicking "Load JSON" to upload a file
+- Pasting JSON in the "Paste JSON" card and clicking "Apply JSON"
+- Loading the bundled `public/sample.json` via the "Sample JSON" button
+
+When valid JSON is loaded, the app switches to dynamic mode and uses the JSON to render Experience, Education, and Projects. Skills and Personal fields also populate from JSON.
+
+### JSON Schema
+
+Minimal structure supported:
+
+```
+{
+  "personal": {
+    "name": "...",
+    "email": "...",
+    "phone": "...",
+    "location": "...",
+    "linkedin": "https://...",
+    "github": "https://..."
+  },
+  "experience": [
+    {
+      "company": "...",
+      "role": "...",            // alias: title
+      "location": "...",
+      "start": "...",           // alias: startDate
+      "end": "...",             // alias: endDate
+      "bullets": ["...", "..."] // or newline string
+    }
+  ],
+  "education": [
+    {
+      "institution": "...",     // alias: school
+      "degree": "...",
+      "gpa": "...",
+      "location": "...",
+      "start": "...",           // alias: startDate
+      "end": "...",             // alias: endDate
+      "coursework": ["...", "..."] // or comma-separated string
+    }
+  ],
+  "projects": [
+    { "title": "...", "start": "...", "end": "...", "bullets": ["...", "..."] }
+  ],
+  "skills": {
+    "Languages": "...",
+    "AI/ML": "...",
+    "Cloud/Infrastructure": "...",
+    "Systems": "...",
+    "Monitoring/Security": "..."
+  }
+}
+```
+
+Notes:
+- `experience`, `education`, and `projects` fully drive the LaTeX sections when provided.
+- Bullets may be arrays of strings or a newline-delimited string.
+- A few aliases are supported (e.g., `role`/`title`, `start`/`startDate`).
+
+## Job Description Archive
+
+When you paste a job description in the Prompt view, the app can auto-save it for later analysis.
+
+- Saved to `job_descriptions.csv` under `TAILORED_DIR` (default: `/home/manas/Downloads/Tailored`).
+- Toggle "Auto-save on paste" or click "Save JD" to save manually.
+- Backend endpoint: `POST /job_descriptions/save`.
+
+## Bullet Rephrase (OpenAI)
+
+Each bullet field has a "Rephrase" button that calls the backend to shorten and reword a single bullet.
+
+- Set `OPENAI_API_KEY` before starting the Flask server.
+- Optional: override model with `OPENAI_MODEL` (default: `gpt-4o-mini`).
+
+## Troubleshooting
+
+- PDF not rendering: ensure the Flask server is running and `pdflatex` is installed.
+- Invalid JSON: the UI shows an error message. Validate your JSON format.
