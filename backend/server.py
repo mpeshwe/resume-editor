@@ -94,7 +94,10 @@ def compile_latex():
 def health():
     return jsonify({'status': 'ok'})
 
-TAILORED_DIR = os.environ.get('TAILORED_DIR', '/home/manas/Downloads/Tailored')
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_TAILORED_DIR = PROJECT_ROOT / 'data' / 'Tailored'
+
+TAILORED_DIR = os.environ.get('TAILORED_DIR', str(DEFAULT_TAILORED_DIR))
 CURRENT_DIR = os.environ.get('CURRENT_DIR', str(Path(TAILORED_DIR) / 'current'))
 EXPECTED_FIELDS = [
     'timestamp', 'company', 'job_title', 'name', 'email', 'phone', 'location',
@@ -106,7 +109,10 @@ JOB_DESC_FIELDS = [
 ]
 
 # Sheets config
-SHEETS_CREDENTIALS_PATH = os.environ.get('SHEETS_CREDENTIALS_PATH', str(Path('scripts') / 'credentials.json'))
+SHEETS_CREDENTIALS_PATH = os.environ.get(
+    'SHEETS_CREDENTIALS_PATH',
+    str(PROJECT_ROOT / 'scripts' / 'credentials.json')
+)
 SHEETS_SPREADSHEET_ID = os.environ.get('GOOGLE_SHEETS_SPREADSHEET_ID', '').strip() or None
 SHEETS_SPREADSHEET_NAME = os.environ.get('GOOGLE_SHEETS_SPREADSHEET_NAME', 'Job Buddy Applications').strip()
 SHEETS_PENDING_TAB = os.environ.get('GOOGLE_SHEETS_PENDING_TAB', 'Pending').strip()
@@ -1005,4 +1011,8 @@ def pdf_to_png():
         return jsonify({'success': False, 'error': f'Failed to render PNG: {e}'}), 500
 
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    debug_env = os.environ.get('FLASK_DEBUG', '1').strip().lower()
+    debug_mode = debug_env not in {'0', 'false', 'no'}
+    host = os.environ.get('FLASK_RUN_HOST', '127.0.0.1')
+    port = int(os.environ.get('FLASK_RUN_PORT', '5000'))
+    app.run(debug=debug_mode, host=host, port=port)

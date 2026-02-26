@@ -2,17 +2,44 @@
 
 Interactive LaTeX resume editor with live PDF preview. Now supports loading JSON to dynamically populate Personal Info, Experience, Education, Projects, and Skills.
 
-## Getting Started
+## Docker Quick Start (Recommended for sharing)
 
-- Frontend
-  - Install deps: `npm install`
-  - Run dev server: `npm run dev`
-- Backend (PDF compilation)
-  - Requires `pdflatex` on PATH (TeX Live/MacTeX)
-  - Install Python deps: `pip install flask flask-cors`
-  - Start server: `python backend/server.py`
+This is the easiest way to share with a friend.
 
-Open the app (default Vite dev URL), edit fields, and see live PDF preview. The frontend posts your LaTeX to the Flask backend at `http://localhost:5000/compile`.
+1. Clone and enter the repo:
+   - `git clone <your-repo-url>`
+   - `cd resume-editor`
+2. Start everything:
+   - `docker compose up --build`
+3. Open:
+   - `http://localhost:5173`
+4. Stop when done:
+   - `Ctrl + C`
+   - `docker compose down`
+
+What runs:
+- Frontend container at `http://localhost:5173`
+- Backend container at `http://localhost:5000`
+- Persistent backend data in a Docker volume (`resume_data`)
+
+Optional environment variables for AI/Sheets features:
+- Create/edit root `.env` and set values like:
+  - `OPENAI_API_KEY=...`
+  - `OPENAI_MODEL=gpt-4o-mini`
+  - `GOOGLE_SHEETS_SPREADSHEET_ID=...`
+
+## Local Quick Start (without Docker)
+
+1. Run setup once:
+   - `./scripts/setup.sh`
+2. Start both services:
+   - `./scripts/dev.sh`
+3. Open:
+   - `http://localhost:5173`
+
+Or run each service in separate terminals:
+- `./scripts/run_backend.sh`
+- `./scripts/run_frontend.sh`
 
 Common header actions:
 - Load JSON via button, paste, or bundled sample
@@ -86,7 +113,7 @@ Notes:
 
 When you paste a job description in the Prompt view, the app can auto-save it for later analysis.
 
-- Saved to `job_descriptions.csv` under `TAILORED_DIR` (default: `/home/manas/Downloads/Tailored`).
+- Saved to `job_descriptions.csv` under `TAILORED_DIR` (default: `./data/Tailored` for local runs, `/data/Tailored` in Docker).
 - Toggle "Auto-save on paste" or click "Save JD" to save manually.
 - Backend endpoint: `POST /job_descriptions/save`.
 
@@ -101,3 +128,4 @@ Each bullet field has a "Rephrase" button that calls the backend to shorten and 
 
 - PDF not rendering: ensure the Flask server is running and `pdflatex` is installed.
 - Invalid JSON: the UI shows an error message. Validate your JSON format.
+- Docker build is very large: TeX packages are installed in the backend image so PDF compilation works inside container.

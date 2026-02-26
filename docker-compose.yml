@@ -1,0 +1,38 @@
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      TAILORED_DIR: /data/Tailored
+      CURRENT_DIR: /data/Tailored/current
+      JOB_DESC_PATH: /data/Tailored/job_descriptions.csv
+      FLASK_RUN_HOST: 0.0.0.0
+      FLASK_RUN_PORT: "5000"
+      FLASK_DEBUG: "1"
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_API_URL: ${OPENAI_API_URL:-https://api.openai.com/v1/chat/completions}
+      SHEETS_CREDENTIALS_PATH: ${SHEETS_CREDENTIALS_PATH:-/app/scripts/credentials.json}
+      GOOGLE_SHEETS_SPREADSHEET_ID: ${GOOGLE_SHEETS_SPREADSHEET_ID:-}
+      GOOGLE_SHEETS_SPREADSHEET_NAME: ${GOOGLE_SHEETS_SPREADSHEET_NAME:-Job Buddy Applications}
+      GOOGLE_SHEETS_PENDING_TAB: ${GOOGLE_SHEETS_PENDING_TAB:-Pending}
+      GOOGLE_SHEETS_APPLIED_TAB: ${GOOGLE_SHEETS_APPLIED_TAB:-Applied}
+    volumes:
+      - resume_data:/data/Tailored
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    depends_on:
+      - backend
+    environment:
+      VITE_API_BASE_URL: http://localhost:5000
+    ports:
+      - "5173:5173"
+
+volumes:
+  resume_data:

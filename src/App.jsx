@@ -77,6 +77,7 @@ const writeLocalStorage = (key, value) => {
 const getDefaultRephraseInstruction = (maxChars = DEFAULT_REPHRASE_MAX_CHARS) => (
   DEFAULT_REPHRASE_INSTRUCTION_TEMPLATE.split('{max_chars}').join(String(maxChars))
 );
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
 
 export default function ResumeEditor() {
   const [name, setName] = useState('Manas Ajay Peshwe');
@@ -194,7 +195,7 @@ export default function ResumeEditor() {
   const toggleApplied = async (row, nextVal) => {
     try {
       setAppsError(null);
-      const res = await fetch('http://localhost:5000/applications/update', {
+      const res = await fetch(`${API_BASE_URL}/applications/update`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ file_path: row.file_path, applied: !!nextVal }),
@@ -213,7 +214,7 @@ export default function ResumeEditor() {
       if (nextVal) {
         // Clear current folder when a job is marked applied
         try {
-          await fetch('http://localhost:5000/current/clear', { method: 'POST' });
+          await fetch(`${API_BASE_URL}/current/clear`, { method: 'POST' });
           setLoadNotice('Cleared /current');
           setTimeout(() => setLoadNotice(null), 1500);
         } catch (e) {}
@@ -703,7 +704,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     const instruction = extraInstruction ? `${baseInstruction}\n${extraInstruction}` : baseInstruction;
     const payload = { text: trimmed, max_chars: DEFAULT_REPHRASE_MAX_CHARS };
     if (instruction) payload.instruction = instruction;
-    const res = await fetch('http://localhost:5000/rephrase', {
+    const res = await fetch(`${API_BASE_URL}/rephrase`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
@@ -764,7 +765,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     setAppsLoading(true);
     setAppsError(null);
     try {
-      const res = await fetch('http://localhost:5000/applications');
+      const res = await fetch(`${API_BASE_URL}/applications`);
       const data = await res.json();
       if (data && data.success) {
         setApps(Array.isArray(data.rows) ? data.rows : []);
@@ -886,7 +887,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
   const openResumeFile = (row) => {
     const path = String(row?.file_path || '').trim();
     if (!path) return;
-    const url = `http://localhost:5000/file?path=${encodeURIComponent(path)}`;
+    const url = `${API_BASE_URL}/file?path=${encodeURIComponent(path)}`;
     const opened = window.open(url, '_blank', 'noopener,noreferrer');
     if (!opened) {
       setAppsError('Popup blocked. Allow popups to open resumes.');
@@ -898,7 +899,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     const path = String(row?.file_path || '').trim();
     if (path) {
       try {
-        const res = await fetch('http://localhost:5000/applications/copy_resume', {
+        const res = await fetch(`${API_BASE_URL}/applications/copy_resume`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -1010,7 +1011,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     const failed = [];
     for (const filePath of paths) {
       try {
-        const res = await fetch('http://localhost:5000/applications/delete', {
+        const res = await fetch(`${API_BASE_URL}/applications/delete`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ file_path: filePath })
@@ -1056,7 +1057,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
         return;
       }
       setExporting(true);
-      const res = await fetch('http://localhost:5000/applications/export_to_sheet', {
+      const res = await fetch(`${API_BASE_URL}/applications/export_to_sheet`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ file_paths: paths, include_headers: includeHeaders }),
@@ -1078,7 +1079,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     const confirmed = window.confirm('Delete this application and its PDF file?');
     if (!confirmed) return;
     try {
-      const res = await fetch('http://localhost:5000/applications/delete', {
+      const res = await fetch(`${API_BASE_URL}/applications/delete`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ file_path: row.file_path })
@@ -1097,7 +1098,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
   };
   const saveRemarks = async (row) => {
     try {
-      const res = await fetch('http://localhost:5000/applications/update', {
+      const res = await fetch(`${API_BASE_URL}/applications/update`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ file_path: row.file_path, remarks: remarksDraft })
@@ -1706,7 +1707,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     setIsCooking(true);
     setCookError(null);
     try {
-      const res = await fetch('http://localhost:5000/resume/cook', {
+      const res = await fetch(`${API_BASE_URL}/resume/cook`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: promptText }),
@@ -1745,7 +1746,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     }
     setJdSaveStatus('saving');
     try {
-      const res = await fetch('http://localhost:5000/job_descriptions/save', {
+      const res = await fetch(`${API_BASE_URL}/job_descriptions/save`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1776,7 +1777,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     const jdText = String(text || '').trim();
     if (!jdText) return '';
     const instruction = String(jdSkillsInstruction || '').trim();
-    const res = await fetch('http://localhost:5000/job_descriptions/skills_summary', {
+    const res = await fetch(`${API_BASE_URL}/job_descriptions/skills_summary`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -2032,7 +2033,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     setCompileError(null);
     
     try {
-      const response = await fetch('http://localhost:5000/compile', {
+      const response = await fetch(`${API_BASE_URL}/compile`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -2085,7 +2086,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     if (!pdfData || pngBusy) return;
     setPngBusy(true);
     try {
-      const res = await fetch('http://localhost:5000/pdf_to_png', {
+      const res = await fetch(`${API_BASE_URL}/pdf_to_png`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ pdf_base64: pdfData }),
@@ -2132,7 +2133,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
         application_link: applicationLink,
         personal: { name, email, phone, location, linkedin, github },
       };
-    fetch('http://localhost:5000/save_pdf', {
+    fetch(`${API_BASE_URL}/save_pdf`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pdf_base64: pdfData, file_name: fileName, meta }),

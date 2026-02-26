@@ -26,7 +26,10 @@ dist-ssr
 # Python
 __pycache__/
 *.py[cod]
+.venv/
 
 # Runtime artifacts / local credentials
 nohup.out
 scripts/credentials.json
+.env
+data/Tailored/
