@@ -32,8 +32,23 @@ __pycache__/
 nohup.out
 scripts/credentials.json
 .env
+.env.*
+!.env.example
 data/Tailored/
+prompts/
+*.bak
+*.bak-*
+*.tmp
 
 # Local archives / non-core datasets
 Job-Descrriptions/
+Job-Descriptions/
 sample_1.json
+
+# Common secret/key files
+*.pem
+*.key
+*.p12
+*.crt
+*.secret
+*.token
