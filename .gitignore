@@ -33,3 +33,7 @@ nohup.out
 scripts/credentials.json
 .env
 data/Tailored/
+
+# Local archives / non-core datasets
+Job-Descrriptions/
+sample_1.json
