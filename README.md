@@ -10,12 +10,11 @@ This is the easiest way to share with a friend.
    - `git clone <your-repo-url>`
    - `cd resume-editor`
 2. Start everything:
-   - `docker compose up --build`
+   - `./scripts/docker_setup.sh`
 3. Open:
    - `http://localhost:5173`
 4. Stop when done:
-   - `Ctrl + C`
-   - `docker compose down`
+   - `./scripts/docker_stop.sh`
 
 What runs:
 - Frontend container at `http://localhost:5173`
