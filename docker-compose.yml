@@ -9,6 +9,7 @@ services:
       TAILORED_DIR: /data/Tailored
       CURRENT_DIR: /data/Tailored/current
       JOB_DESC_PATH: /data/Tailored/job_descriptions.csv
+      APP_SETTINGS_PATH: /data/Tailored/.app_settings.json
       FLASK_RUN_HOST: 0.0.0.0
       FLASK_RUN_PORT: "5000"
       FLASK_DEBUG: "1"
@@ -21,7 +22,7 @@ services:
       GOOGLE_SHEETS_PENDING_TAB: ${GOOGLE_SHEETS_PENDING_TAB:-Pending}
       GOOGLE_SHEETS_APPLIED_TAB: ${GOOGLE_SHEETS_APPLIED_TAB:-Applied}
     volumes:
-      - resume_data:/data/Tailored
+      - ./data/Tailored:/data/Tailored
 
   frontend:
     build:
@@ -33,6 +34,3 @@ services:
       VITE_API_BASE_URL: http://localhost:5000
     ports:
       - "5173:5173"
-
-volumes:
-  resume_data:

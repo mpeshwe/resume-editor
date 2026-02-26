@@ -19,7 +19,7 @@ This is the easiest way to share with a friend.
 What runs:
 - Frontend container at `http://localhost:5173`
 - Backend container at `http://localhost:5000`
-- Persistent backend data in a Docker volume (`resume_data`)
+- Persistent backend data in local folder `./data/Tailored` (bind-mounted into backend container)
 
 Optional environment variables for AI/Sheets features:
 - Create/edit root `.env` and set values like:
@@ -107,6 +107,7 @@ Notes:
 - `experience`, `education`, and `projects` fully drive the LaTeX sections when provided.
 - Bullets may be arrays of strings or a newline-delimited string.
 - A few aliases are supported (e.g., `role`/`title`, `start`/`startDate`).
+- The importer now auto-maps common schema variants (for example `workExperience`, `basics`, `technicalSkills`, object-map sections), so friends can load differently shaped resume JSON without manual rewrites first.
 
 ## Job Description Archive
 
@@ -122,6 +123,7 @@ Each bullet field has a "Rephrase" button that calls the backend to shorten and 
 
 - Set `OPENAI_API_KEY` before starting the Flask server.
 - Optional: override model with `OPENAI_MODEL` (default: `gpt-4o-mini`).
+- You can also configure OpenAI key/model, paths, and Sheets settings from the Prompt view's **Backend Settings** panel (saved server-side in `APP_SETTINGS_PATH`).
 
 ## Troubleshooting
 

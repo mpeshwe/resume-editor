@@ -66,6 +66,7 @@ This starts:
 ## 5) Verify It Is Running
 
 - Open `http://localhost:5173` in your browser.
+- In the Prompt view, use **Backend Settings** to configure paths, OpenAI model/API URL, Google Sheets settings, and set/rotate/clear the OpenAI API key from UI.
 - Optional backend health check:
 
 ```bash
@@ -98,16 +99,17 @@ docker compose logs -f
 docker compose up --build -d
 ```
 
-- Remove containers + network (keep data volume):
+- Remove containers + network (keep local data in `./data/Tailored`):
 
 ```bash
 docker compose down
 ```
 
-- Remove everything including persisted data volume:
+- Remove containers + network, and delete local stored data:
 
 ```bash
-docker compose down -v
+docker compose down
+rm -rf ./data/Tailored
 ```
 
 ## Troubleshooting

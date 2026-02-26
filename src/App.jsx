@@ -8,40 +8,30 @@ const DEFAULT_REPHRASE_INSTRUCTION_TEMPLATE = (
   + 'Target <= {max_chars} characters to fit about two lines. '
   + 'Do not add new facts.'
 );
-const DEFAULT_PROMPT_TEMPLATE = `You are my close professional peer who has directly seen my growth, technical depth, collaboration style, and engineering impact.
+const DEFAULT_PROMPT_TEMPLATE = `You are a senior resume writing assistant.
 
 Task:
-Return a complete resume in JSON format tailored to the provided Job Description, using the base resume JSON. Keep the exact same structure and keys. Do not add or remove top level sections. Maintain the order: experience -> education -> projects -> skills. Output JSON only.
+Return an updated resume JSON tailored to the provided job description, using the base resume JSON.
+Preserve the same structure and keys as the base resume JSON whenever possible.
+Output valid JSON only.
 
 Writing Requirements:
-- Every bullet must follow Google's XYZ formula: Accomplished X, as measured by Y, by doing Z.
-- Each bullet must be 30 to 32 words.
-- Avoid all special characters such as em dashes, smart quotes, arrows, bullets, unicode symbols, or decorative punctuation. Use only plain ASCII characters.
-- Percent sign (%) is allowed for metrics; escape as needed but keep other special characters out.
-- Wrap the most relevant keywords for the Job Description in ** **.
-- Maintain a tone appropriate for a rising engineer with about three years of experience: credible, thoughtful, collaborative, and clear.
-- Bullets must be specific, metric driven, and defensible. Avoid hype or keyword stuffing.
-- Keep metrics organic and realistic; ground numbers in plausible baselines, sample sizes, before/after deltas, and context that feels genuine.
-- Show collaboration, iterative improvement, design choices, experiments, and ownership of tooling.
-- Use strong action verbs from the Harvard list: engineered, optimized, designed, implemented, refined, automated, evaluated, validated, stabilized, accelerated, coordinated, collaborated.
-- Tie bullets to the Job Description focus areas.
-- Ensure bullets remain readable and human sounding.
-- Each professional experience role should contain exactly 4 bullets.
-- Each project should contain exactly 3 bullets.
+- Keep bullets concise, metric-driven, and realistic.
+- Preserve factual constraints from the base resume JSON. Do not invent impossible claims.
+- Emphasize keywords and responsibilities that match the job description.
+- Keep writing clear, specific, and professional.
+- Use plain ASCII characters only.
 
 Rules:
-- Preserve all JSON keys exactly and only update values.
-- Do not add commentary outside the JSON.
-- Bullets must remain one to two lines within the JSON.
-- Do not invent unrealistic metrics. Use defensible improvements.
+- Preserve key names and section structure from the base resume JSON.
+- Do not add commentary outside JSON.
+- Keep output parseable by standard JSON parsers.
 
 Job Description:
 {JD}
 
 Base Resume JSON:
 {RESUME_JSON}
-
-Figure the keywords, what are they looking for.. include most of them organically in the experience. make sure there's no repeatation of sentences, as measured by... artfully keep it different while preserving the meaning. Focus on the main requirements, must haves and incorporate them in the resume organically, showing high level match. change my experience totally if needed show organic expertise for a 3 year experienced software engineer. introduce totally new projects to match the requirements, produce completely new experience bullets to say that I have the requirements.
 `;
 const DEFAULT_JD_SKILLS_SUMMARY_PROMPT = (
   'Extract required skills and qualifications from the job description. '
@@ -54,6 +44,20 @@ const STORAGE_KEYS = {
   promptTemplate: 'jobbuddy.promptTemplate',
   promptTemplateDefault: 'jobbuddy.promptTemplateDefault',
   jdSkillsPrompt: 'jobbuddy.jdSkillsPrompt',
+  defaultResumeJson: 'jobbuddy.defaultResumeJson',
+};
+const BACKEND_SETTINGS_DEFAULTS = {
+  TAILORED_DIR: '',
+  CURRENT_DIR: '',
+  JOB_DESC_PATH: '',
+  SHEETS_CREDENTIALS_PATH: '',
+  GOOGLE_SHEETS_SPREADSHEET_ID: '',
+  GOOGLE_SHEETS_SPREADSHEET_NAME: '',
+  GOOGLE_SHEETS_PENDING_TAB: '',
+  GOOGLE_SHEETS_APPLIED_TAB: '',
+  OPENAI_MODEL: 'gpt-4o-mini',
+  OPENAI_API_URL: 'https://api.openai.com/v1/chat/completions',
+  OPENAI_API_KEY_SET: false,
 };
 const readLocalStorage = (key, fallback) => {
   if (typeof window === 'undefined') return fallback;
@@ -145,6 +149,13 @@ export default function ResumeEditor() {
   const promptJobsRunIdRef = useRef(0);
   const [selectedBullets, setSelectedBullets] = useState(() => new Set());
   const [isBatchRephrasing, setIsBatchRephrasing] = useState(false);
+  const [backendSettings, setBackendSettings] = useState(BACKEND_SETTINGS_DEFAULTS);
+  const [settingsLoading, setSettingsLoading] = useState(false);
+  const [settingsSaving, setSettingsSaving] = useState(false);
+  const [settingsError, setSettingsError] = useState('');
+  const [settingsNotice, setSettingsNotice] = useState('');
+  const [openaiKeyInput, setOpenaiKeyInput] = useState('');
+  const [clearOpenaiKey, setClearOpenaiKey] = useState(false);
 
   // Applications tracker state
   const [apps, setApps] = useState([]);
@@ -418,10 +429,61 @@ Added introspection and telemetry modules for full-system observability (CPU sta
 
   // Helpers for JSON import
   const normalizeBullets = (val) => {
-    if (!val) return '';
-    if (Array.isArray(val)) return val.join('\n');
-    const s = String(val);
+    if (val == null) return '';
+    if (Array.isArray(val)) return val.map((v) => normalizeBullets(v)).filter(Boolean).join('\n');
+    if (typeof val === 'object') {
+      const objVal = val.text ?? val.value ?? val.description ?? val.summary;
+      if (objVal != null && objVal !== val) return normalizeBullets(objVal);
+      return '';
+    }
+    const s = String(val || '');
     return s.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\\n/g, '\n');
+  };
+
+  const normalizeKey = (k) => String(k || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const isPlainObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+
+  const toText = (val) => {
+    if (val == null) return '';
+    if (typeof val === 'string' || typeof val === 'number' || typeof val === 'boolean') return String(val).trim();
+    if (Array.isArray(val)) return val.map((x) => toText(x)).filter(Boolean).join(', ');
+    if (isPlainObject(val)) {
+      const nested = val.value ?? val.text ?? val.label ?? val.name ?? val.title ?? val.url ?? val.href ?? val.link;
+      if (nested != null && nested !== val) return toText(nested);
+    }
+    return '';
+  };
+
+  const getByAliases = (obj, aliases = []) => {
+    if (!isPlainObject(obj)) return undefined;
+    const keys = Object.keys(obj);
+    const normalized = new Map(keys.map((k) => [normalizeKey(k), k]));
+    for (const alias of aliases) {
+      if (Object.prototype.hasOwnProperty.call(obj, alias)) return obj[alias];
+      const found = normalized.get(normalizeKey(alias));
+      if (found != null) return obj[found];
+    }
+    return undefined;
+  };
+
+  const parseList = (val, options = {}) => {
+    const splitCommas = Boolean(options.splitCommas);
+    if (val == null) return [];
+    if (Array.isArray(val)) return val.flatMap((item) => parseList(item, options)).map((x) => x.trim()).filter(Boolean);
+    if (isPlainObject(val)) {
+      const nested = getByAliases(val, ['items', 'list', 'values', 'skills', 'keywords', 'technologies', 'tools']);
+      if (nested != null && nested !== val) return parseList(nested, options);
+      return [];
+    }
+    const text = normalizeBullets(val).trim();
+    if (!text) return [];
+    if (/\n/.test(text)) {
+      return text.split('\n').map((x) => x.trim()).filter(Boolean);
+    }
+    if (splitCommas && /,/.test(text)) {
+      return text.split(',').map((x) => x.trim()).filter(Boolean);
+    }
+    return [text];
   };
 
   const extractEmail = (s) => {
@@ -442,6 +504,259 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     if (!s) return '';
     const md = String(s).match(/\[([^\]]+)\]\(([^\)]+)\)/);
     return md ? md[2] : String(s).trim();
+  };
+
+  const SECTION_ALIASES = {
+    personal: ['personal', 'personalInfo', 'personal_info', 'basics', 'profile', 'contact'],
+    experience: ['experience', 'workExperience', 'work_experience', 'work', 'employment', 'professionalExperience', 'professional_experience'],
+    education: ['education', 'academics', 'academic', 'educationHistory', 'education_history'],
+    projects: ['projects', 'project', 'sideProjects', 'side_projects', 'portfolio'],
+    skills: ['skills', 'skill', 'technicalSkills', 'technical_skills', 'competencies', 'techStack', 'tech_stack'],
+    sectionOrder: ['section_order', 'sectionOrder', 'order', 'sections_order'],
+  };
+
+  const containersFrom = (root) => {
+    const out = [];
+    const pushIfObject = (v) => {
+      if (isPlainObject(v)) out.push(v);
+    };
+    pushIfObject(root);
+    pushIfObject(getByAliases(root, ['resume', 'cv', 'data', 'payload', 'content', 'document']));
+    pushIfObject(getByAliases(root, ['sections']));
+    const contactObj = getByAliases(root, ['contact']);
+    if (isPlainObject(contactObj)) pushIfObject(contactObj);
+    return out;
+  };
+
+  const findInContainers = (containers, aliases) => {
+    for (const c of containers) {
+      const v = getByAliases(c, aliases);
+      if (v != null) return v;
+    }
+    return undefined;
+  };
+
+  const normalizeExperienceItem = (item, fallbackCompany = '') => {
+    if (!item) return null;
+    if (typeof item === 'string') {
+      return {
+        company: fallbackCompany,
+        role: '',
+        location: '',
+        start: '',
+        end: '',
+        bullets: normalizeBullets(item),
+      };
+    }
+    if (!isPlainObject(item)) return null;
+    const bulletSource = getByAliases(item, [
+      'bullets', 'highlights', 'points', 'responsibilities', 'achievements',
+      'description', 'summary', 'details', 'items',
+    ]);
+    return {
+      company: toText(getByAliases(item, ['company', 'employer', 'organization', 'org', 'client', 'name'])) || fallbackCompany,
+      role: toText(getByAliases(item, ['role', 'title', 'position', 'jobTitle', 'designation'])),
+      location: toText(getByAliases(item, ['location', 'city', 'place'])),
+      start: toText(getByAliases(item, ['start', 'startDate', 'from', 'begin'])),
+      end: toText(getByAliases(item, ['end', 'endDate', 'to', 'finish', 'present'])),
+      bullets: parseList(bulletSource).join('\n'),
+    };
+  };
+
+  const normalizeExperience = (section) => {
+    if (Array.isArray(section)) {
+      return section
+        .map((item) => normalizeExperienceItem(item))
+        .filter((e) => e && Object.values(e).some((v) => String(v || '').trim()));
+    }
+    if (isPlainObject(section)) {
+      const nested = getByAliases(section, ['items', 'entries', 'history', 'roles', 'jobs']);
+      if (nested != null && nested !== section) return normalizeExperience(nested);
+      return Object.entries(section)
+        .map(([company, item]) => normalizeExperienceItem(item, company))
+        .filter((e) => e && Object.values(e).some((v) => String(v || '').trim()));
+    }
+    const one = normalizeExperienceItem(section);
+    return one && Object.values(one).some((v) => String(v || '').trim()) ? [one] : [];
+  };
+
+  const normalizeProjectItem = (item, fallbackTitle = '') => {
+    if (!item) return null;
+    if (typeof item === 'string') {
+      return { title: fallbackTitle, start: '', end: '', bullets: normalizeBullets(item) };
+    }
+    if (!isPlainObject(item)) return null;
+    const bulletSource = getByAliases(item, ['bullets', 'highlights', 'points', 'description', 'summary', 'details', 'items']);
+    return {
+      title: toText(getByAliases(item, ['title', 'name', 'project', 'projectName'])) || fallbackTitle,
+      start: toText(getByAliases(item, ['start', 'startDate', 'from', 'begin'])),
+      end: toText(getByAliases(item, ['end', 'endDate', 'to', 'finish'])),
+      bullets: parseList(bulletSource).join('\n'),
+    };
+  };
+
+  const normalizeProjects = (section) => {
+    if (Array.isArray(section)) {
+      return section
+        .map((item) => normalizeProjectItem(item))
+        .filter((p) => p && Object.values(p).some((v) => String(v || '').trim()));
+    }
+    if (isPlainObject(section)) {
+      const nested = getByAliases(section, ['items', 'entries', 'list']);
+      if (nested != null && nested !== section) return normalizeProjects(nested);
+      return Object.entries(section)
+        .map(([title, item]) => normalizeProjectItem(item, title))
+        .filter((p) => p && Object.values(p).some((v) => String(v || '').trim()));
+    }
+    const one = normalizeProjectItem(section);
+    return one && Object.values(one).some((v) => String(v || '').trim()) ? [one] : [];
+  };
+
+  const normalizeEducationItem = (item, fallbackInstitution = '') => {
+    if (!item) return null;
+    if (typeof item === 'string') {
+      return {
+        institution: fallbackInstitution,
+        degree: '',
+        gpa: '',
+        location: '',
+        start: '',
+        end: '',
+        coursework: parseList(item, { splitCommas: true }),
+      };
+    }
+    if (!isPlainObject(item)) return null;
+    return {
+      institution: toText(getByAliases(item, ['institution', 'school', 'university', 'college', 'name'])) || fallbackInstitution,
+      degree: toText(getByAliases(item, ['degree', 'program', 'qualification', 'major'])),
+      gpa: toText(getByAliases(item, ['gpa', 'cgpa', 'grade'])),
+      location: toText(getByAliases(item, ['location', 'city', 'place'])),
+      start: toText(getByAliases(item, ['start', 'startDate', 'from', 'begin'])),
+      end: toText(getByAliases(item, ['end', 'endDate', 'to', 'finish'])),
+      coursework: parseList(getByAliases(item, ['coursework', 'courses', 'subjects', 'relevantCoursework', 'relevant_coursework']), { splitCommas: true }),
+    };
+  };
+
+  const normalizeEducation = (section) => {
+    if (Array.isArray(section)) {
+      return section
+        .map((item) => normalizeEducationItem(item))
+        .filter((e) => e && Object.values(e).some((v) => (Array.isArray(v) ? v.length : String(v || '').trim())));
+    }
+    if (isPlainObject(section)) {
+      const nested = getByAliases(section, ['items', 'entries', 'history', 'list']);
+      if (nested != null && nested !== section) return normalizeEducation(nested);
+      return Object.entries(section)
+        .map(([institution, item]) => normalizeEducationItem(item, institution))
+        .filter((e) => e && Object.values(e).some((v) => (Array.isArray(v) ? v.length : String(v || '').trim())));
+    }
+    const one = normalizeEducationItem(section);
+    return one && Object.values(one).some((v) => (Array.isArray(v) ? v.length : String(v || '').trim())) ? [one] : [];
+  };
+
+  const normalizeSkills = (section) => {
+    if (!section) return {};
+    const out = {};
+    const add = (k, v) => {
+      const key = String(k || '').trim() || 'General';
+      const val = String(v || '').trim();
+      if (!val) return;
+      out[key] = out[key] ? `${out[key]}, ${val}` : val;
+    };
+
+    if (typeof section === 'string') {
+      add('General', section);
+      return out;
+    }
+
+    if (Array.isArray(section)) {
+      for (const item of section) {
+        if (typeof item === 'string') {
+          add('General', item);
+          continue;
+        }
+        if (!isPlainObject(item)) continue;
+        const category = toText(getByAliases(item, ['category', 'group', 'name', 'title', 'label', 'type']));
+        const values = getByAliases(item, ['items', 'skills', 'values', 'list', 'keywords', 'technologies', 'tools', 'stack', 'details', 'description']);
+        if (values != null) {
+          add(category || 'General', parseList(values, { splitCommas: true }).join(', '));
+          continue;
+        }
+        for (const [k, v] of Object.entries(item)) {
+          if (['category', 'group', 'name', 'title', 'label', 'type'].includes(normalizeKey(k))) continue;
+          add(k, parseList(v, { splitCommas: true }).join(', ') || toText(v));
+        }
+      }
+      return out;
+    }
+
+    if (isPlainObject(section)) {
+      const nested = getByAliases(section, ['items', 'skills', 'values', 'list']);
+      if (nested != null && nested !== section) {
+        const nestedOut = normalizeSkills(nested);
+        if (Object.keys(nestedOut).length) return nestedOut;
+      }
+      for (const [k, v] of Object.entries(section)) {
+        add(k, parseList(v, { splitCommas: true }).join(', ') || toText(v));
+      }
+      return out;
+    }
+
+    add('General', toText(section));
+    return out;
+  };
+
+  const normalizeResumePayload = (rawPayload) => {
+    const root = isPlainObject(rawPayload?.current_bullets) ? rawPayload.current_bullets : rawPayload;
+    const rootObj = isPlainObject(root) ? root : {};
+    const containers = containersFrom(rootObj);
+
+    const personalSection = findInContainers(containers, SECTION_ALIASES.personal);
+    const personalObj = isPlainObject(personalSection) ? personalSection : {};
+    const topContact = isPlainObject(getByAliases(rootObj, ['contact'])) ? getByAliases(rootObj, ['contact']) : {};
+    const personSource = { ...rootObj, ...(isPlainObject(topContact) ? topContact : {}), ...personalObj };
+
+    const experience = normalizeExperience(findInContainers(containers, SECTION_ALIASES.experience));
+    const education = normalizeEducation(findInContainers(containers, SECTION_ALIASES.education));
+    const projects = normalizeProjects(findInContainers(containers, SECTION_ALIASES.projects));
+    const skills = normalizeSkills(findInContainers(containers, SECTION_ALIASES.skills));
+
+    const explicitOrder = findInContainers(containers, SECTION_ALIASES.sectionOrder);
+    const mapSectionKey = (k) => {
+      const nk = normalizeKey(k);
+      if (nk.includes('experience') || nk.includes('work') || nk.includes('employment')) return 'experience';
+      if (nk.includes('education') || nk.includes('academic')) return 'education';
+      if (nk.includes('project') || nk.includes('portfolio')) return 'projects';
+      if (nk.includes('skill') || nk.includes('competenc') || nk.includes('tech')) return 'skills';
+      return '';
+    };
+    const derivedOrder = [
+      experience.length ? 'experience' : '',
+      education.length ? 'education' : '',
+      projects.length ? 'projects' : '',
+      Object.keys(skills).length ? 'skills' : '',
+    ].filter(Boolean);
+    const orderCandidate = Array.isArray(explicitOrder) ? explicitOrder.map(mapSectionKey).filter(Boolean) : derivedOrder;
+
+    return {
+      company: toText(getByAliases(rootObj, ['company', 'target_company', 'targetCompany'])),
+      job_title: toText(getByAliases(rootObj, ['job_title', 'jobTitle', 'target_role', 'targetRole', 'position'])),
+      application_id: toText(getByAliases(rootObj, ['application_id', 'applicationId', 'id'])),
+      application_link: extractLink(toText(getByAliases(rootObj, ['application_link', 'applicationLink', 'job_link', 'jobLink', 'url', 'link']))),
+      personal: {
+        name: toText(getByAliases(personSource, ['name', 'full_name', 'fullName'])),
+        email: extractEmail(toText(getByAliases(personSource, ['email', 'mail']))),
+        phone: toText(getByAliases(personSource, ['phone', 'mobile', 'phoneNumber', 'contact_number'])),
+        location: toText(getByAliases(personSource, ['location', 'city', 'address'])),
+        linkedin: extractLink(toText(getByAliases(personSource, ['linkedin', 'linkedIn', 'linkedin_url', 'linkedinUrl']))),
+        github: extractLink(toText(getByAliases(personSource, ['github', 'github_url', 'githubUrl']))),
+      },
+      section_order: normalizeSectionOrder(orderCandidate),
+      experience,
+      education,
+      projects,
+      skills,
+    };
   };
 
   const normalizeSectionOrder = (order) => {
@@ -1113,9 +1428,8 @@ Added introspection and telemetry modules for full-system observability (CPU sta
   };
 
   const applyJsonToState = (raw) => {
-    const data = raw.current_bullets ? raw.current_bullets : raw;
-    // Personal
-    const p = data.personal || {};
+    const normalized = normalizeResumePayload(raw);
+    const p = normalized.personal || {};
     if (p.name) setName(p.name);
     if (p.email) setEmail(extractEmail(p.email));
     if (p.phone) setPhone(p.phone);
@@ -1123,90 +1437,65 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     if (p.github) setGithub(extractLink(p.github));
     if (p.location) setLocation(p.location);
 
-    // Application link (top-level field `application_link`)
-    if (data.application_link) {
-      setApplicationLink(extractLink(data.application_link));
-    }
-    if (data.application_id) {
-      setApplicationId(String(data.application_id || ''));
-    }
-    // Company and job title (top-level)
-    if (data.company) setJobCompany(data.company);
-    if (data.job_title) setJobTitle(data.job_title);
-    if (Array.isArray(data.section_order)) {
-      setSectionOrder(normalizeSectionOrder(data.section_order));
-    } else {
-      setSectionOrder(DEFAULT_SECTION_ORDER);
-    }
+    if (normalized.application_link) setApplicationLink(extractLink(normalized.application_link));
+    if (normalized.application_id) setApplicationId(String(normalized.application_id || ''));
+    if (normalized.company) setJobCompany(normalized.company);
+    if (normalized.job_title) setJobTitle(normalized.job_title);
+    setSectionOrder(normalizeSectionOrder(normalized.section_order));
 
-    // Experience: support array form or object map
-    let dgraph = '', tcs = '';
-    if (Array.isArray(data.experience)) {
-      for (const e of data.experience) {
-        const company = (e.company || '').toLowerCase();
-        if (company.includes('dgraph')) dgraph = normalizeBullets(e.bullets || '');
-        if (company.includes('tata consultancy') || company === 'tcs') tcs = normalizeBullets(e.bullets || '');
-      }
-      // Also hydrate dynamic experience fully
-      const normExp = data.experience.map((e) => {
-        const bullets = Array.isArray(e.bullets)
-          ? e.bullets.join('\n')
-          : normalizeBullets(e.bullets || '');
-        return {
-          company: e.company || '',
-          role: e.role || e.title || '',
-          location: e.location || '',
-          start: e.start || e.startDate || '',
-          end: e.end || e.endDate || '',
-          bullets,
-        };
-      });
-      setDynamicExperiences(normExp);
-    } else if (data.experience && typeof data.experience === 'object') {
-      if (data.experience['Dgraph Labs']) dgraph = normalizeBullets(data.experience['Dgraph Labs']);
-      if (data.experience['Tata Consultancy Services']) tcs = normalizeBullets(data.experience['Tata Consultancy Services']);
-    }
+    let dgraph = '';
+    let tcs = '';
+    (normalized.experience || []).forEach((e) => {
+      const company = String(e.company || '').toLowerCase();
+      if (company.includes('dgraph')) dgraph = normalizeBullets(e.bullets || '');
+      if (company.includes('tata consultancy') || company === 'tcs') tcs = normalizeBullets(e.bullets || '');
+    });
     if (dgraph) setDgraphBullets(dgraph);
     if (tcs) setTcsBullets(tcs);
 
-    // Projects
-    const projs = Array.isArray(data.projects) ? data.projects : [];
-    if (projs[0]) {
-      if (projs[0].title) setProject1Title(projs[0].title);
-      if (projs[0].bullets != null) setProject1Bullets(normalizeBullets(projs[0].bullets));
-    }
-    if (projs[1]) {
-      if (projs[1].title) setProject2Title(projs[1].title);
-      if (projs[1].bullets != null) setProject2Bullets(normalizeBullets(projs[1].bullets));
-    }
-    // Hydrate dynamic projects array (all of them)
-    const normProj = projs.map((p) => ({
-      title: p.title || '',
-      start: p.start || p.startDate || '',
-      end: p.end || p.endDate || '',
-      bullets: Array.isArray(p.bullets) ? p.bullets.join('\n') : normalizeBullets(p.bullets || ''),
+    const normExp = (normalized.experience || []).map((e) => ({
+      company: e.company || '',
+      role: e.role || '',
+      location: e.location || '',
+      start: e.start || '',
+      end: e.end || '',
+      bullets: normalizeBullets(e.bullets || ''),
+    }));
+    setDynamicExperiences(normExp);
+
+    const normProj = (normalized.projects || []).map((pjt) => ({
+      title: pjt.title || '',
+      start: pjt.start || '',
+      end: pjt.end || '',
+      bullets: normalizeBullets(pjt.bullets || ''),
     }));
     setDynamicProjects(normProj);
 
-    // Skills
-    const sk = data.skills || {};
-    if (sk['Languages']) setLanguages(sk['Languages']);
+    if (normProj[0]) {
+      if (normProj[0].title) setProject1Title(normProj[0].title);
+      if (normProj[0].bullets != null) setProject1Bullets(normProj[0].bullets);
+    }
+    if (normProj[1]) {
+      if (normProj[1].title) setProject2Title(normProj[1].title);
+      if (normProj[1].bullets != null) setProject2Bullets(normProj[1].bullets);
+    }
+
+    const sk = normalized.skills || {};
+    if (sk.Languages) setLanguages(sk.Languages);
     if (sk['AI/ML']) setAiml(sk['AI/ML']);
     if (sk['Cloud/Infrastructure']) setCloud(sk['Cloud/Infrastructure']);
-    if (sk['Systems']) setSystems(sk['Systems']);
+    if (sk.Systems) setSystems(sk.Systems);
     if (sk['Monitoring/Security']) setMonitoring(sk['Monitoring/Security']);
     setDynamicSkills(sk);
 
-    // Education (array)
-    const edu = Array.isArray(data.education) ? data.education : [];
-    const normEdu = edu.map((e) => ({
-      institution: e.institution || e.school || '',
+    const normEdu = (normalized.education || []).map((e) => ({
+      institution: e.institution || '',
       degree: e.degree || '',
       gpa: e.gpa || '',
       location: e.location || '',
-      start: e.start || e.startDate || '',
-      end: e.end || e.endDate || '',
-      coursework: Array.isArray(e.coursework) ? e.coursework : (e.coursework ? String(e.coursework).split(/,\s*/) : []),
+      start: e.start || '',
+      end: e.end || '',
+      coursework: Array.isArray(e.coursework) ? e.coursework : parseList(e.coursework, { splitCommas: true }),
     }));
     setDynamicEducation(normEdu);
 
@@ -1222,7 +1511,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       const raw = jsonText.trim();
       if (!raw) {
         // Empty field: load default/base resume
-        applyJsonToState(DEFAULT_RESUME_JSON);
+        applyJsonToState(activeDefaultResumeJSON);
         setLoadedJsonName('Default Resume');
         // Compile immediately on Apply action
         compilePDF();
@@ -1659,8 +1948,75 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     };
   }, []);
 
-  // Prompt Builder: use DEFAULT base resume JSON (not current state)
-  const baseResumeJSONText = useMemo(() => JSON.stringify(DEFAULT_RESUME_JSON, null, 2), [DEFAULT_RESUME_JSON]);
+  const builtInDefaultResumeJsonText = useMemo(
+    () => JSON.stringify(DEFAULT_RESUME_JSON, null, 2),
+    [DEFAULT_RESUME_JSON]
+  );
+  const [defaultResumeJsonText, setDefaultResumeJsonText] = useState(() => (
+    readLocalStorage(STORAGE_KEYS.defaultResumeJson, builtInDefaultResumeJsonText)
+  ));
+  const [defaultResumeJsonError, setDefaultResumeJsonError] = useState('');
+  useEffect(() => {
+    if (!String(defaultResumeJsonText || '').trim()) {
+      setDefaultResumeJsonText(builtInDefaultResumeJsonText);
+    }
+  }, [defaultResumeJsonText, builtInDefaultResumeJsonText]);
+
+  const activeDefaultResumeJSON = useMemo(() => {
+    try {
+      const parsed = JSON.parse(String(defaultResumeJsonText || '').trim());
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed;
+      }
+    } catch (e) {}
+    return DEFAULT_RESUME_JSON;
+  }, [defaultResumeJsonText, DEFAULT_RESUME_JSON]);
+
+  const saveDefaultResumeJson = () => {
+    try {
+      const parsed = JSON.parse(String(defaultResumeJsonText || '').trim());
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Default resume JSON must be a JSON object.');
+      }
+      const pretty = JSON.stringify(parsed, null, 2);
+      setDefaultResumeJsonText(pretty);
+      writeLocalStorage(STORAGE_KEYS.defaultResumeJson, pretty);
+      setDefaultResumeJsonError('');
+      setSettingsNotice('Default resume JSON saved');
+      setLoadNotice('Default resume JSON saved');
+      setTimeout(() => setLoadNotice(null), 2000);
+    } catch (e) {
+      setDefaultResumeJsonError(`Invalid JSON: ${e?.message || 'Unable to parse'}`);
+    }
+  };
+
+  const resetDefaultResumeJsonToBuiltIn = () => {
+    setDefaultResumeJsonText(builtInDefaultResumeJsonText);
+    writeLocalStorage(STORAGE_KEYS.defaultResumeJson, builtInDefaultResumeJsonText);
+    setDefaultResumeJsonError('');
+    setSettingsNotice('Restored built-in default resume JSON');
+    setLoadNotice('Restored built-in default resume JSON');
+    setTimeout(() => setLoadNotice(null), 2000);
+  };
+
+  const loadConfiguredDefaultIntoEditor = () => {
+    try {
+      const parsed = JSON.parse(String(defaultResumeJsonText || '').trim());
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Default resume JSON must be a JSON object.');
+      }
+      setDefaultResumeJsonError('');
+      applyJsonToState(parsed);
+      setLoadedJsonName('Default Resume');
+      setActiveView('editor');
+      compilePDF();
+    } catch (e) {
+      setDefaultResumeJsonError(`Invalid JSON: ${e?.message || 'Unable to parse'}`);
+    }
+  };
+
+  // Prompt Builder: use currently loaded/edited resume JSON as base.
+  const baseResumeJSONText = useMemo(() => currentResumeJSONText, [currentResumeJSONText]);
 
   const buildPromptWithExtras = (jdInput, skillsSummaryInput) => {
     const jdText = String(jdInput || '').trim();
@@ -1831,6 +2187,75 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       }
     }
   };
+
+  const loadBackendSettings = async () => {
+    if (settingsLoading) return;
+    setSettingsLoading(true);
+    setSettingsError('');
+    setSettingsNotice('');
+    try {
+      const res = await fetch(`${API_BASE_URL}/settings`);
+      const data = await res.json();
+      if (!res.ok || !data?.success || !data?.settings) {
+        throw new Error(data?.error || `Failed to load settings (${res.status})`);
+      }
+      setBackendSettings((prev) => ({ ...prev, ...data.settings }));
+    } catch (e) {
+      setSettingsError(e?.message || 'Failed to load settings');
+    } finally {
+      setSettingsLoading(false);
+    }
+  };
+
+  const saveBackendSettings = async () => {
+    if (settingsSaving) return;
+    setSettingsSaving(true);
+    setSettingsError('');
+    setSettingsNotice('');
+    try {
+      const payload = {
+        TAILORED_DIR: String(backendSettings.TAILORED_DIR || '').trim(),
+        CURRENT_DIR: String(backendSettings.CURRENT_DIR || '').trim(),
+        JOB_DESC_PATH: String(backendSettings.JOB_DESC_PATH || '').trim(),
+        SHEETS_CREDENTIALS_PATH: String(backendSettings.SHEETS_CREDENTIALS_PATH || '').trim(),
+        GOOGLE_SHEETS_SPREADSHEET_ID: String(backendSettings.GOOGLE_SHEETS_SPREADSHEET_ID || '').trim(),
+        GOOGLE_SHEETS_SPREADSHEET_NAME: String(backendSettings.GOOGLE_SHEETS_SPREADSHEET_NAME || '').trim(),
+        GOOGLE_SHEETS_PENDING_TAB: String(backendSettings.GOOGLE_SHEETS_PENDING_TAB || '').trim(),
+        GOOGLE_SHEETS_APPLIED_TAB: String(backendSettings.GOOGLE_SHEETS_APPLIED_TAB || '').trim(),
+        OPENAI_MODEL: String(backendSettings.OPENAI_MODEL || '').trim(),
+        OPENAI_API_URL: String(backendSettings.OPENAI_API_URL || '').trim(),
+      };
+      const keyTrimmed = String(openaiKeyInput || '').trim();
+      if (clearOpenaiKey) payload.CLEAR_OPENAI_API_KEY = true;
+      if (keyTrimmed) payload.OPENAI_API_KEY = keyTrimmed;
+
+      const res = await fetch(`${API_BASE_URL}/settings`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success || !data?.settings) {
+        throw new Error(data?.error || `Failed to save settings (${res.status})`);
+      }
+      setBackendSettings((prev) => ({ ...prev, ...data.settings }));
+      setOpenaiKeyInput('');
+      setClearOpenaiKey(false);
+      setSettingsNotice('Settings saved');
+      setLoadNotice('Settings saved');
+      setTimeout(() => setLoadNotice(null), 2000);
+    } catch (e) {
+      setSettingsError(e?.message || 'Failed to save settings');
+    } finally {
+      setSettingsSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeView !== 'settings') return;
+    loadBackendSettings();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView]);
 
   const normalizePromptJobs = (payload) => {
     const rows = Array.isArray(payload)
@@ -2160,7 +2585,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
 
   const enableDynamicFromCurrent = () => {
     // Seed from DEFAULT_RESUME_JSON to ensure exact base values
-    applyJsonToState(DEFAULT_RESUME_JSON);
+    applyJsonToState(activeDefaultResumeJSON);
     setUseDynamic(true);
   };
 
@@ -2435,28 +2860,26 @@ Added introspection and telemetry modules for full-system observability (CPU sta
             </div>
             <div className="flex items-center gap-2">
               <div className="hidden md:flex rounded-lg border border-gray-200 bg-gray-50 overflow-hidden">
-                {['editor','tracker','prompter'].map((view) => (
+                {['editor', 'tracker', 'prompter', 'settings'].map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
                     className={`px-3 py-2 text-sm capitalize ${activeView === view ? 'bg-indigo-600 text-white' : 'text-gray-700 hover:bg-gray-100'}`}
                   >
-                    {view === 'prompter' ? 'Prompt' : view}
+                    {view === 'prompter' ? 'Prompt' : (view === 'settings' ? 'Settings' : view)}
                   </button>
                 ))}
               </div>
-              <button
-                onClick={() => setActiveView(activeView === 'prompter' ? 'editor' : 'prompter')}
-                className="md:hidden px-3 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 text-sm"
+              <select
+                className="md:hidden px-3 py-2 rounded-lg border border-gray-300 text-sm bg-white"
+                value={activeView}
+                onChange={(e) => setActiveView(e.target.value)}
               >
-                {activeView === 'prompter' ? 'Editor' : 'Prompt'}
-              </button>
-              <button
-                onClick={() => setActiveView(activeView === 'editor' ? 'tracker' : 'editor')}
-                className="md:hidden px-3 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 text-sm"
-              >
-                {activeView === 'tracker' ? 'Editor' : 'Tracker'}
-              </button>
+                <option value="editor">Editor</option>
+                <option value="tracker">Tracker</option>
+                <option value="prompter">Prompt</option>
+                <option value="settings">Settings</option>
+              </select>
             </div>
           </div>
           <div className="flex items-center gap-3 flex-wrap">
@@ -3217,7 +3640,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
               <h2 className="text-xl font-bold text-gray-800 mb-3 flex items-center gap-2">
                 <span className="text-2xl"></span> Paste JSON
               </h2>
-              <p className="text-xs text-gray-500 mb-3">Paste your resume JSON and click Apply to populate fields.</p>
+              <p className="text-xs text-gray-500 mb-3">Paste resume JSON and click Apply. Common key variants are auto-mapped to the editor schema.</p>
               <textarea
                 value={jsonText}
                 onChange={(e) => setJsonText(e.target.value)}
@@ -3586,7 +4009,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
           </div>
         </div>
       </div>
-      ) : (
+      ) : activeView === 'prompter' ? (
       <div className="max-w-[95%] mx-auto px-6 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* LEFT: Template + single JD */}
@@ -3732,7 +4155,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
             </div>
           </div>
 
-          {/* RIGHT: Generated prompt + Base JSON */}
+          {/* RIGHT: Generated prompt */}
           <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-100 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-gray-800">Generated Prompt</h3>
@@ -3750,6 +4173,12 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                 >
                   <RefreshCw size={16} className={isCooking ? 'animate-spin' : ''} /> {isCooking ? 'COOKING...' : 'COOK'}
                 </button>
+                <button
+                  onClick={() => setActiveView('settings')}
+                  className="px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700 text-sm"
+                >
+                  Open Settings
+                </button>
               </div>
             </div>
             <textarea
@@ -3762,7 +4191,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
               <p className="text-xs text-red-600">{cookError}</p>
             )}
             <div>
-              <h4 className="text-sm font-semibold text-gray-700 mb-1">Base Resume JSON (default)</h4>
+              <h4 className="text-sm font-semibold text-gray-700 mb-1">Base Resume JSON (current)</h4>
               <textarea readOnly value={baseResumeJSONText} rows={12} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-xs" />
             </div>
           </div>
@@ -3978,6 +4407,133 @@ Added introspection and telemetry modules for full-system observability (CPU sta
               </div>
             )}
           </div>
+        </div>
+      </div>
+      ) : (
+      <div className="max-w-[95%] mx-auto px-6 py-6">
+        <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-100 space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-2xl font-bold text-gray-800">Settings</h2>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={loadBackendSettings}
+                disabled={settingsLoading}
+                className={`px-3 py-1.5 text-sm rounded border ${settingsLoading ? 'bg-gray-200 text-gray-500 border-gray-200' : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'}`}
+              >
+                {settingsLoading ? 'Refreshing...' : 'Refresh'}
+              </button>
+              <button
+                onClick={saveBackendSettings}
+                disabled={settingsSaving}
+                className={`px-3 py-1.5 text-sm rounded border ${settingsSaving ? 'bg-gray-200 text-gray-500 border-gray-200' : 'bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700'}`}
+              >
+                {settingsSaving ? 'Saving...' : 'Save Settings'}
+              </button>
+            </div>
+          </div>
+
+          <p className="text-sm text-gray-600">
+            Configure backend paths, OpenAI, and Google Sheets without editing env files.
+          </p>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {[
+              ['TAILORED_DIR', 'Tailored Directory'],
+              ['CURRENT_DIR', 'Current Directory'],
+              ['JOB_DESC_PATH', 'Job Description CSV Path'],
+              ['SHEETS_CREDENTIALS_PATH', 'Sheets Credentials Path'],
+              ['GOOGLE_SHEETS_SPREADSHEET_ID', 'Sheets Spreadsheet ID'],
+              ['GOOGLE_SHEETS_SPREADSHEET_NAME', 'Sheets Spreadsheet Name'],
+              ['GOOGLE_SHEETS_PENDING_TAB', 'Sheets Pending Tab'],
+              ['GOOGLE_SHEETS_APPLIED_TAB', 'Sheets Applied Tab'],
+              ['OPENAI_MODEL', 'OpenAI Model'],
+              ['OPENAI_API_URL', 'OpenAI API URL'],
+            ].map(([fieldKey, label]) => (
+              <label key={fieldKey} className="text-sm text-gray-700">
+                <span className="block mb-1 font-medium">{label}</span>
+                <input
+                  type="text"
+                  value={backendSettings[fieldKey] ?? ''}
+                  onChange={(e) => setBackendSettings((prev) => ({ ...prev, [fieldKey]: e.target.value }))}
+                  className="w-full px-3 py-2 border border-gray-300 rounded text-sm font-mono bg-white"
+                />
+              </label>
+            ))}
+          </div>
+
+          <div className="border-t border-gray-200 pt-4 space-y-3">
+            <h3 className="text-lg font-semibold text-gray-800">OpenAI Key</h3>
+            <label className="text-sm text-gray-700 block">
+              <span className="block mb-1 font-medium">OPENAI_API_KEY</span>
+              <input
+                type="password"
+                autoComplete="new-password"
+                value={openaiKeyInput}
+                onChange={(e) => setOpenaiKeyInput(e.target.value)}
+                placeholder={backendSettings.OPENAI_API_KEY_SET ? 'Stored on server (enter new key to rotate)' : 'Enter key to enable OpenAI features'}
+                className="w-full px-3 py-2 border border-gray-300 rounded text-sm font-mono bg-white"
+              />
+            </label>
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                checked={clearOpenaiKey}
+                onChange={(e) => setClearOpenaiKey(e.target.checked)}
+              />
+              Clear stored OpenAI key on save
+            </label>
+            <p className="text-xs text-gray-500">
+              Key status: {backendSettings.OPENAI_API_KEY_SET ? 'set on server' : 'not set'}. Leave key blank to keep current value.
+            </p>
+          </div>
+
+          <div className="border-t border-gray-200 pt-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-semibold text-gray-800">Default Resume JSON</h3>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={saveDefaultResumeJson}
+                  className="px-3 py-1.5 text-sm rounded border bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700"
+                >
+                  Save Default
+                </button>
+                <button
+                  onClick={resetDefaultResumeJsonToBuiltIn}
+                  className="px-3 py-1.5 text-sm rounded border bg-white text-gray-800 border-gray-300 hover:bg-gray-50"
+                >
+                  Reset Built-in
+                </button>
+                <button
+                  onClick={loadConfiguredDefaultIntoEditor}
+                  className="px-3 py-1.5 text-sm rounded border bg-emerald-600 text-white border-emerald-600 hover:bg-emerald-700"
+                >
+                  Load In Editor
+                </button>
+              </div>
+            </div>
+            <p className="text-xs text-gray-500">
+              Friend can paste their base resume JSON here. This becomes the default used when JSON input is empty and on initial editor load.
+            </p>
+            <textarea
+              value={defaultResumeJsonText}
+              onChange={(e) => {
+                setDefaultResumeJsonText(e.target.value);
+                if (defaultResumeJsonError) setDefaultResumeJsonError('');
+              }}
+              rows={14}
+              className="w-full px-3 py-2 border border-gray-300 rounded text-xs font-mono bg-white"
+            />
+            {defaultResumeJsonError && (
+              <p className="text-sm text-red-600">{defaultResumeJsonError}</p>
+            )}
+          </div>
+
+          {settingsError && (
+            <p className="text-sm text-red-600">{settingsError}</p>
+          )}
+          {settingsNotice && !settingsError && (
+            <p className="text-sm text-emerald-700">{settingsNotice}</p>
+          )}
         </div>
       </div>
       )}

@@ -96,30 +96,139 @@ def health():
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TAILORED_DIR = PROJECT_ROOT / 'data' / 'Tailored'
-
-TAILORED_DIR = os.environ.get('TAILORED_DIR', str(DEFAULT_TAILORED_DIR))
-CURRENT_DIR = os.environ.get('CURRENT_DIR', str(Path(TAILORED_DIR) / 'current'))
 EXPECTED_FIELDS = [
     'timestamp', 'company', 'job_title', 'name', 'email', 'phone', 'location',
     'linkedin', 'github', 'application_link', 'file_path', 'applied', 'applied_date', 'remarks'
 ]
-JOB_DESC_PATH = os.environ.get('JOB_DESC_PATH', str(Path(TAILORED_DIR) / 'job_descriptions.csv'))
 JOB_DESC_FIELDS = [
     'timestamp', 'company', 'job_title', 'application_link', 'source', 'job_description'
 ]
 
-# Sheets config
-SHEETS_CREDENTIALS_PATH = os.environ.get(
-    'SHEETS_CREDENTIALS_PATH',
-    str(PROJECT_ROOT / 'scripts' / 'credentials.json')
-)
-SHEETS_SPREADSHEET_ID = os.environ.get('GOOGLE_SHEETS_SPREADSHEET_ID', '').strip() or None
-SHEETS_SPREADSHEET_NAME = os.environ.get('GOOGLE_SHEETS_SPREADSHEET_NAME', 'Job Buddy Applications').strip()
-SHEETS_PENDING_TAB = os.environ.get('GOOGLE_SHEETS_PENDING_TAB', 'Pending').strip()
-SHEETS_APPLIED_TAB = os.environ.get('GOOGLE_SHEETS_APPLIED_TAB', 'Applied').strip()
-OPENAI_API_KEY = os.environ.get('OPENAI_API_KEY', '').strip()
-OPENAI_MODEL = os.environ.get('OPENAI_MODEL', 'gpt-4o-mini').strip()
-OPENAI_API_URL = os.environ.get('OPENAI_API_URL', 'https://api.openai.com/v1/chat/completions').strip()
+DEFAULT_SETTINGS: Dict[str, str] = {
+    'TAILORED_DIR': str(os.environ.get('TAILORED_DIR', str(DEFAULT_TAILORED_DIR)).strip()),
+    'CURRENT_DIR': str(os.environ.get('CURRENT_DIR', '').strip()),
+    'JOB_DESC_PATH': str(os.environ.get('JOB_DESC_PATH', '').strip()),
+    'SHEETS_CREDENTIALS_PATH': str(os.environ.get(
+        'SHEETS_CREDENTIALS_PATH',
+        str(PROJECT_ROOT / 'scripts' / 'credentials.json')
+    ).strip()),
+    'GOOGLE_SHEETS_SPREADSHEET_ID': str(os.environ.get('GOOGLE_SHEETS_SPREADSHEET_ID', '').strip()),
+    'GOOGLE_SHEETS_SPREADSHEET_NAME': str(os.environ.get('GOOGLE_SHEETS_SPREADSHEET_NAME', 'Job Buddy Applications').strip()),
+    'GOOGLE_SHEETS_PENDING_TAB': str(os.environ.get('GOOGLE_SHEETS_PENDING_TAB', 'Pending').strip()),
+    'GOOGLE_SHEETS_APPLIED_TAB': str(os.environ.get('GOOGLE_SHEETS_APPLIED_TAB', 'Applied').strip()),
+    'OPENAI_API_KEY': str(os.environ.get('OPENAI_API_KEY', '').strip()),
+    'OPENAI_MODEL': str(os.environ.get('OPENAI_MODEL', 'gpt-4o-mini').strip()),
+    'OPENAI_API_URL': str(os.environ.get('OPENAI_API_URL', 'https://api.openai.com/v1/chat/completions').strip()),
+}
+RUNTIME_SETTINGS_KEYS = tuple(DEFAULT_SETTINGS.keys())
+APP_SETTINGS_PATH = os.environ.get(
+    'APP_SETTINGS_PATH',
+    str(Path(DEFAULT_SETTINGS['TAILORED_DIR']) / '.app_settings.json')
+).strip()
+_runtime_settings: Dict[str, str] = {}
+
+
+def _normalize_setting_value(value) -> str:
+    if value is None:
+        return ''
+    return str(value).strip()
+
+
+def _load_runtime_settings():
+    global _runtime_settings
+    try:
+        if APP_SETTINGS_PATH and os.path.exists(APP_SETTINGS_PATH):
+            with open(APP_SETTINGS_PATH, 'r', encoding='utf-8') as f:
+                raw = json.load(f)
+            if isinstance(raw, dict):
+                for k in RUNTIME_SETTINGS_KEYS:
+                    if k in raw:
+                        _runtime_settings[k] = _normalize_setting_value(raw.get(k))
+    except Exception:
+        _runtime_settings = {}
+
+
+def _save_runtime_settings():
+    if not APP_SETTINGS_PATH:
+        return
+    payload = {k: _normalize_setting_value(_runtime_settings.get(k, '')) for k in RUNTIME_SETTINGS_KEYS}
+    _ensure_dir(str(Path(APP_SETTINGS_PATH).parent))
+    with open(APP_SETTINGS_PATH, 'w', encoding='utf-8') as f:
+        json.dump(payload, f, indent=2)
+
+
+def _get_setting(key: str) -> str:
+    if key in _runtime_settings:
+        return _normalize_setting_value(_runtime_settings.get(key))
+    return _normalize_setting_value(DEFAULT_SETTINGS.get(key, ''))
+
+
+def _get_tailored_dir() -> str:
+    path = _get_setting('TAILORED_DIR')
+    return path or str(DEFAULT_TAILORED_DIR)
+
+
+def _get_current_dir() -> str:
+    path = _get_setting('CURRENT_DIR')
+    return path or str(Path(_get_tailored_dir()) / 'current')
+
+
+def _get_job_desc_path() -> str:
+    path = _get_setting('JOB_DESC_PATH')
+    return path or str(Path(_get_tailored_dir()) / 'job_descriptions.csv')
+
+
+def _get_sheets_credentials_path() -> str:
+    return _get_setting('SHEETS_CREDENTIALS_PATH') or str(PROJECT_ROOT / 'scripts' / 'credentials.json')
+
+
+def _get_sheets_spreadsheet_id() -> Optional[str]:
+    value = _get_setting('GOOGLE_SHEETS_SPREADSHEET_ID')
+    return value or None
+
+
+def _get_sheets_spreadsheet_name() -> str:
+    return _get_setting('GOOGLE_SHEETS_SPREADSHEET_NAME') or 'Job Buddy Applications'
+
+
+def _get_sheets_pending_tab() -> str:
+    return _get_setting('GOOGLE_SHEETS_PENDING_TAB') or 'Pending'
+
+
+def _get_sheets_applied_tab() -> str:
+    return _get_setting('GOOGLE_SHEETS_APPLIED_TAB') or 'Applied'
+
+
+def _get_openai_api_key() -> str:
+    return _get_setting('OPENAI_API_KEY')
+
+
+def _get_openai_model() -> str:
+    return _get_setting('OPENAI_MODEL') or 'gpt-4o-mini'
+
+
+def _get_openai_api_url() -> str:
+    return _get_setting('OPENAI_API_URL') or 'https://api.openai.com/v1/chat/completions'
+
+
+def _public_settings_payload() -> Dict[str, str]:
+    return {
+        'TAILORED_DIR': _get_tailored_dir(),
+        'CURRENT_DIR': _get_current_dir(),
+        'JOB_DESC_PATH': _get_job_desc_path(),
+        'SHEETS_CREDENTIALS_PATH': _get_sheets_credentials_path(),
+        'GOOGLE_SHEETS_SPREADSHEET_ID': _get_sheets_spreadsheet_id() or '',
+        'GOOGLE_SHEETS_SPREADSHEET_NAME': _get_sheets_spreadsheet_name(),
+        'GOOGLE_SHEETS_PENDING_TAB': _get_sheets_pending_tab(),
+        'GOOGLE_SHEETS_APPLIED_TAB': _get_sheets_applied_tab(),
+        'OPENAI_MODEL': _get_openai_model(),
+        'OPENAI_API_URL': _get_openai_api_url(),
+        'OPENAI_API_KEY_SET': bool(_get_openai_api_key()),
+    }
+
+
+_load_runtime_settings()
+
 DEFAULT_REPHRASE_INSTRUCTION_TEMPLATE = (
     "You rewrite a single resume bullet. Keep meaning, metrics, and any **bold** segments exactly. "
     "Output one sentence only, ASCII characters only, no bullet markers or quotes. "
@@ -174,6 +283,46 @@ def _extract_json_from_text(text: str):
 
 def _ensure_dir(path: str):
     os.makedirs(path, exist_ok=True)
+
+
+def _is_within_base(path: str, base: str) -> bool:
+    real_path = os.path.realpath(path)
+    real_base = os.path.realpath(base)
+    return real_path == real_base or real_path.startswith(real_base + os.sep)
+
+
+def _resolve_tailored_path(raw_path: str, allow_missing: bool = False) -> Optional[str]:
+    """Resolve a possibly legacy absolute path into the configured Tailored dir."""
+    source = str(raw_path or '').strip()
+    if not source:
+        return None
+
+    base = os.path.realpath(_get_tailored_dir())
+    normalized = source.replace('\\', '/')
+    candidates: List[str] = [os.path.realpath(source)]
+
+    # Legacy path support: map ".../Tailored/<suffix>" onto configured tailored dir.
+    marker_match = re.search(r'(?i)/tailored(?:/|$)', normalized)
+    if marker_match:
+        suffix = normalized[marker_match.end():].lstrip('/')
+        mapped = os.path.join(base, suffix) if suffix else base
+        candidates.append(os.path.realpath(mapped))
+
+    # Fallback for container/host path mismatch: try same filename in tailored root.
+    file_name = os.path.basename(normalized)
+    if file_name:
+        candidates.append(os.path.realpath(os.path.join(base, file_name)))
+
+    seen = set()
+    for candidate in candidates:
+        if not candidate or candidate in seen:
+            continue
+        seen.add(candidate)
+        if not _is_within_base(candidate, base):
+            continue
+        if allow_missing or os.path.exists(candidate):
+            return candidate
+    return None
 
 
 def _unique_path(base_dir: str, file_name: str) -> str:
@@ -236,6 +385,41 @@ def _ensure_csv_header(path: str, required_fields: List[str]) -> List[str]:
     return merged
 
 
+@app.route('/settings', methods=['GET'])
+def get_settings():
+    return jsonify({'success': True, 'settings': _public_settings_payload()})
+
+
+@app.route('/settings', methods=['POST'])
+def update_settings():
+    payload = request.json or {}
+    if not isinstance(payload, dict):
+        return jsonify({'success': False, 'error': 'Invalid settings payload'}), 400
+
+    allowed = set(RUNTIME_SETTINGS_KEYS)
+    changed: List[str] = []
+    for key in allowed:
+        if key in payload and key != 'OPENAI_API_KEY':
+            _runtime_settings[key] = _normalize_setting_value(payload.get(key))
+            changed.append(key)
+
+    if payload.get('CLEAR_OPENAI_API_KEY'):
+        _runtime_settings['OPENAI_API_KEY'] = ''
+        changed.append('OPENAI_API_KEY')
+    elif 'OPENAI_API_KEY' in payload:
+        key_val = _normalize_setting_value(payload.get('OPENAI_API_KEY'))
+        if key_val:
+            _runtime_settings['OPENAI_API_KEY'] = key_val
+            changed.append('OPENAI_API_KEY')
+
+    try:
+        _save_runtime_settings()
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'Failed to persist settings: {e}'}), 500
+
+    return jsonify({'success': True, 'changed': sorted(set(changed)), 'settings': _public_settings_payload()})
+
+
 # -------------------------------
 # Google Sheets helpers
 # -------------------------------
@@ -244,7 +428,7 @@ def _sheets_enabled() -> bool:
     if gspread is None or Credentials is None:
         return False
     try:
-        return os.path.exists(SHEETS_CREDENTIALS_PATH)
+        return os.path.exists(_get_sheets_credentials_path())
     except Exception:
         return False
 
@@ -254,24 +438,26 @@ def _get_sheets_client():
         'https://www.googleapis.com/auth/spreadsheets',
         'https://www.googleapis.com/auth/drive',
     ]
-    creds = Credentials.from_service_account_file(SHEETS_CREDENTIALS_PATH, scopes=scopes)
+    creds = Credentials.from_service_account_file(_get_sheets_credentials_path(), scopes=scopes)
     client = gspread.authorize(creds)
     return client
 
 
 def _open_or_create_spreadsheet(client) -> 'gspread.Spreadsheet':
     # Prefer by ID if provided
-    if SHEETS_SPREADSHEET_ID:
+    spreadsheet_id = _get_sheets_spreadsheet_id()
+    spreadsheet_name = _get_sheets_spreadsheet_name()
+    if spreadsheet_id:
         try:
-            return client.open_by_key(SHEETS_SPREADSHEET_ID)
+            return client.open_by_key(spreadsheet_id)
         except Exception:
             pass
     # Try by name
     try:
-        return client.open(SHEETS_SPREADSHEET_NAME)
+        return client.open(spreadsheet_name)
     except Exception:
         # Create if not found
-        sh = client.create(SHEETS_SPREADSHEET_NAME)
+        sh = client.create(spreadsheet_name)
         return sh
 
 
@@ -371,8 +557,8 @@ def _sync_row_to_sheets(row: Dict[str, str], applied: bool) -> Dict[str, str]:
         client = _get_sheets_client()
         sh = _open_or_create_spreadsheet(client)
         # Ensure both worksheets
-        ws_pending = _ensure_worksheet(sh, SHEETS_PENDING_TAB, EXPECTED_FIELDS)
-        ws_applied = _ensure_worksheet(sh, SHEETS_APPLIED_TAB, EXPECTED_FIELDS)
+        ws_pending = _ensure_worksheet(sh, _get_sheets_pending_tab(), EXPECTED_FIELDS)
+        ws_applied = _ensure_worksheet(sh, _get_sheets_applied_tab(), EXPECTED_FIELDS)
         # Normalize applied value in row to string
         row = dict(row)
         row['applied'] = 'true' if applied else 'false'
@@ -411,11 +597,12 @@ def save_pdf():
     except Exception:
         return jsonify({'success': False, 'error': 'Invalid base64 PDF'}), 400
 
+    tailored_dir = _get_tailored_dir()
     # Ensure target directory exists
-    _ensure_dir(TAILORED_DIR)
+    _ensure_dir(tailored_dir)
 
     # Save PDF
-    target_path = _unique_path(TAILORED_DIR, file_name)
+    target_path = _unique_path(tailored_dir, file_name)
     try:
         with open(target_path, 'wb') as f:
             f.write(pdf_bytes)
@@ -450,7 +637,7 @@ def save_pdf():
         pass
 
     # Append CSV
-    csv_path = os.path.join(TAILORED_DIR, 'applications.csv')
+    csv_path = os.path.join(tailored_dir, 'applications.csv')
     write_header = not os.path.exists(csv_path)
     now = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     personal = meta.get('personal', {})
@@ -533,9 +720,10 @@ def save_current_pdf():
         data = base64.b64decode(b64)
     except Exception:
         return jsonify({'success': False, 'error': 'Invalid base64 PDF'}), 400
-    _ensure_dir(CURRENT_DIR)
+    current_dir = _get_current_dir()
+    _ensure_dir(current_dir)
     try:
-        target = _unique_path(CURRENT_DIR, name)
+        target = _unique_path(current_dir, name)
         with open(target, 'wb') as f:
             f.write(data)
         return jsonify({'success': True, 'file_path': target})
@@ -546,17 +734,18 @@ def save_current_pdf():
 @app.route('/current/clear', methods=['POST'])
 def current_clear():
     """Delete all files in CURRENT_DIR."""
-    _ensure_dir(CURRENT_DIR)
+    current_dir = _get_current_dir()
+    _ensure_dir(current_dir)
     removed = 0
     try:
-        for p in Path(CURRENT_DIR).iterdir():
+        for p in Path(current_dir).iterdir():
             try:
                 if p.is_file():
                     p.unlink()
                     removed += 1
             except Exception:
                 pass
-        return jsonify({'success': True, 'removed': removed, 'dir': CURRENT_DIR})
+        return jsonify({'success': True, 'removed': removed, 'dir': current_dir})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
@@ -581,12 +770,13 @@ def job_descriptions_save():
     }
 
     try:
-        _ensure_dir(str(Path(JOB_DESC_PATH).parent))
-        fieldnames = _ensure_csv_header(JOB_DESC_PATH, JOB_DESC_FIELDS)
-        with open(JOB_DESC_PATH, 'a', newline='', encoding='utf-8') as f:
+        job_desc_path = _get_job_desc_path()
+        _ensure_dir(str(Path(job_desc_path).parent))
+        fieldnames = _ensure_csv_header(job_desc_path, JOB_DESC_FIELDS)
+        with open(job_desc_path, 'a', newline='', encoding='utf-8') as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames, extrasaction='ignore')
             writer.writerow({k: row.get(k, '') for k in fieldnames})
-        return jsonify({'success': True, 'csv_path': JOB_DESC_PATH})
+        return jsonify({'success': True, 'csv_path': job_desc_path})
     except Exception as e:
         return jsonify({'success': False, 'error': f'Failed to save job description: {e}'}), 500
 
@@ -600,13 +790,14 @@ def job_descriptions_skills_summary():
     jd_text = str(payload.get('job_description') or payload.get('job_desc') or payload.get('text') or '').strip()
     if not jd_text:
         return jsonify({'success': False, 'error': 'Missing job_description'}), 400
-    if not OPENAI_API_KEY:
+    openai_api_key = _get_openai_api_key()
+    if not openai_api_key:
         return jsonify({'success': False, 'error': 'OPENAI_API_KEY is not set'}), 400
 
     instruction = str(payload.get('instruction') or '').strip()
     system_prompt = instruction or DEFAULT_JD_SKILLS_SUMMARY_PROMPT
     body = {
-        "model": OPENAI_MODEL,
+        "model": _get_openai_model(),
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": jd_text},
@@ -615,10 +806,10 @@ def job_descriptions_skills_summary():
         "max_tokens": 400,
     }
     req = urllib.request.Request(
-        OPENAI_API_URL,
+        _get_openai_api_url(),
         data=json.dumps(body).encode('utf-8'),
         headers={
-            'Authorization': f'Bearer {OPENAI_API_KEY}',
+            'Authorization': f'Bearer {openai_api_key}',
             'Content-Type': 'application/json',
         },
         method='POST',
@@ -648,7 +839,8 @@ def rephrase():
     text = str(payload.get('text') or '').strip()
     if not text:
         return jsonify({'success': False, 'error': 'Missing text'}), 400
-    if not OPENAI_API_KEY:
+    openai_api_key = _get_openai_api_key()
+    if not openai_api_key:
         return jsonify({'success': False, 'error': 'OPENAI_API_KEY is not set'}), 400
 
     try:
@@ -660,7 +852,7 @@ def rephrase():
     system_prompt = instruction or DEFAULT_REPHRASE_INSTRUCTION_TEMPLATE
     system_prompt = system_prompt.replace('{max_chars}', str(max_chars))
     body = {
-        "model": OPENAI_MODEL,
+        "model": _get_openai_model(),
         "messages": [
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": text},
@@ -669,10 +861,10 @@ def rephrase():
         "max_tokens": 120,
     }
     req = urllib.request.Request(
-        OPENAI_API_URL,
+        _get_openai_api_url(),
         data=json.dumps(body).encode('utf-8'),
         headers={
-            'Authorization': f'Bearer {OPENAI_API_KEY}',
+            'Authorization': f'Bearer {openai_api_key}',
             'Content-Type': 'application/json',
         },
         method='POST',
@@ -700,7 +892,8 @@ def resume_cook():
     prompt = str(payload.get('prompt') or payload.get('text') or '').strip()
     if not prompt:
         return jsonify({'success': False, 'error': 'Missing prompt'}), 400
-    if not OPENAI_API_KEY:
+    openai_api_key = _get_openai_api_key()
+    if not openai_api_key:
         return jsonify({'success': False, 'error': 'OPENAI_API_KEY is not set'}), 400
     try:
         temperature = float(payload.get('temperature', 0.3))
@@ -712,7 +905,7 @@ def resume_cook():
         max_tokens = 2000
 
     body = {
-        "model": OPENAI_MODEL,
+        "model": _get_openai_model(),
         "messages": [
             {"role": "system", "content": "Return only valid JSON. Do not include explanations or markdown."},
             {"role": "user", "content": prompt},
@@ -721,10 +914,10 @@ def resume_cook():
         "max_tokens": max_tokens,
     }
     req = urllib.request.Request(
-        OPENAI_API_URL,
+        _get_openai_api_url(),
         data=json.dumps(body).encode('utf-8'),
         headers={
-            'Authorization': f'Bearer {OPENAI_API_KEY}',
+            'Authorization': f'Bearer {openai_api_key}',
             'Content-Type': 'application/json',
         },
         method='POST',
@@ -753,7 +946,7 @@ def resume_cook():
 @app.route('/applications', methods=['GET'])
 def applications():
     """Return the tracked applications CSV as JSON rows."""
-    csv_path = os.path.join(TAILORED_DIR, 'applications.csv')
+    csv_path = os.path.join(_get_tailored_dir(), 'applications.csv')
     rows = []
     if not os.path.exists(csv_path):
         return jsonify({'success': True, 'rows': rows, 'count': 0})
@@ -780,7 +973,7 @@ def applications():
 
 def _read_applications_csv_rows() -> List[Dict[str, str]]:
     """Read applications CSV rows as list of dicts, normalizing types."""
-    csv_path = os.path.join(TAILORED_DIR, 'applications.csv')
+    csv_path = os.path.join(_get_tailored_dir(), 'applications.csv')
     rows: List[Dict[str, str]] = []
     if not os.path.exists(csv_path):
         return rows
@@ -812,7 +1005,7 @@ def applications_update():
     if not file_path:
         return jsonify({'success': False, 'error': 'Missing file_path'}), 400
 
-    csv_path = os.path.join(TAILORED_DIR, 'applications.csv')
+    csv_path = os.path.join(_get_tailored_dir(), 'applications.csv')
     if not os.path.exists(csv_path):
         return jsonify({'success': False, 'error': 'CSV not found'}), 404
 
@@ -880,13 +1073,13 @@ def applications_delete():
     if not file_path:
         return jsonify({'success': False, 'error': 'Missing file_path'}), 400
 
-    # Ensure target inside tailored dir
-    real = os.path.realpath(file_path)
-    base = os.path.realpath(TAILORED_DIR)
-    if not (real == base or real.startswith(base + os.sep)):
+    # Resolve path safely inside tailored dir (supports legacy host absolute paths).
+    real = _resolve_tailored_path(file_path, allow_missing=True)
+    tailored_dir = _get_tailored_dir()
+    if not real:
         return jsonify({'success': False, 'error': 'Access denied'}), 403
 
-    csv_path = os.path.join(TAILORED_DIR, 'applications.csv')
+    csv_path = os.path.join(tailored_dir, 'applications.csv')
     removed = 0
     try:
         if os.path.exists(csv_path):
@@ -933,11 +1126,10 @@ def serve_file():
         return jsonify({'success': False, 'error': 'Missing path'}), 400
     # Security: ensure path is within TAILORED_DIR
     try:
-        real = os.path.realpath(path)
-        base = os.path.realpath(TAILORED_DIR)
-        if not real.startswith(base + os.sep) and real != base:
+        real = _resolve_tailored_path(path)
+        if not real:
             return jsonify({'success': False, 'error': 'Access denied'}), 403
-        if not os.path.exists(real):
+        if not os.path.exists(real) or not os.path.isfile(real):
             return jsonify({'success': False, 'error': 'File not found'}), 404
         return send_file(real, mimetype='application/pdf', as_attachment=False, download_name=os.path.basename(real))
     except Exception as e:
@@ -955,20 +1147,20 @@ def applications_copy_resume():
         return jsonify({'success': False, 'error': 'Missing file_path'}), 400
 
     try:
-        real = os.path.realpath(file_path)
-        base = os.path.realpath(TAILORED_DIR)
-        if not real.startswith(base + os.sep) and real != base:
+        real = _resolve_tailored_path(file_path)
+        if not real:
             return jsonify({'success': False, 'error': 'Access denied'}), 403
         if not os.path.exists(real) or not os.path.isfile(real):
             return jsonify({'success': False, 'error': 'File not found'}), 404
 
-        _ensure_dir(CURRENT_DIR)
+        current_dir = _get_current_dir()
+        _ensure_dir(current_dir)
         name = str(payload.get('file_name') or 'ManasPeshweResume.pdf').strip()
         name = os.path.basename(name)
         name = ''.join(ch for ch in name if ch not in '\\/:*?"<>|').strip() or 'ManasPeshweResume.pdf'
         if not name.lower().endswith('.pdf'):
             name += '.pdf'
-        target = os.path.join(CURRENT_DIR, name)
+        target = os.path.join(current_dir, name)
 
         if os.path.exists(target):
             if os.path.isdir(target):
