@@ -10,6 +10,7 @@ from datetime import datetime
 import csv
 import io
 import json
+import re
 import urllib.request
 import urllib.error
 from typing import List, Dict, Optional, Tuple
@@ -126,6 +127,43 @@ DEFAULT_JD_SKILLS_SUMMARY_PROMPT = (
     "Include only categories that are explicitly present. "
     "Do not invent requirements."
 )
+
+
+def _strip_code_fences(text: str) -> str:
+    cleaned = (text or '').strip()
+    if cleaned.startswith('```'):
+        cleaned = re.sub(r'^```(?:json)?\s*', '', cleaned, flags=re.IGNORECASE)
+        cleaned = re.sub(r'\s*```$', '', cleaned)
+    return cleaned.strip()
+
+
+def _extract_json_from_text(text: str):
+    """Best-effort JSON extraction from a model response."""
+    if not text:
+        return None, 'Empty response'
+    cleaned = _strip_code_fences(text)
+    try:
+        return json.loads(cleaned), None
+    except Exception:
+        pass
+    # Try to locate a JSON object or array within the text.
+    start_obj = cleaned.find('{')
+    end_obj = cleaned.rfind('}')
+    if start_obj != -1 and end_obj != -1 and end_obj > start_obj:
+        candidate = cleaned[start_obj:end_obj + 1]
+        try:
+            return json.loads(candidate), None
+        except Exception as e:
+            return None, f'Invalid JSON object: {e}'
+    start_arr = cleaned.find('[')
+    end_arr = cleaned.rfind(']')
+    if start_arr != -1 and end_arr != -1 and end_arr > start_arr:
+        candidate = cleaned[start_arr:end_arr + 1]
+        try:
+            return json.loads(candidate), None
+        except Exception as e:
+            return None, f'Invalid JSON array: {e}'
+    return None, 'No JSON found in response'
 
 
 def _ensure_dir(path: str):
@@ -649,6 +687,63 @@ def rephrase():
         return jsonify({'success': False, 'error': f'OpenAI request failed: {e}'}), 502
 
 
+@app.route('/resume/cook', methods=['POST'])
+def resume_cook():
+    """Generate a full resume JSON from a prompt."""
+    payload = request.json or {}
+    prompt = str(payload.get('prompt') or payload.get('text') or '').strip()
+    if not prompt:
+        return jsonify({'success': False, 'error': 'Missing prompt'}), 400
+    if not OPENAI_API_KEY:
+        return jsonify({'success': False, 'error': 'OPENAI_API_KEY is not set'}), 400
+    try:
+        temperature = float(payload.get('temperature', 0.3))
+    except Exception:
+        temperature = 0.3
+    try:
+        max_tokens = int(payload.get('max_tokens', 2000))
+    except Exception:
+        max_tokens = 2000
+
+    body = {
+        "model": OPENAI_MODEL,
+        "messages": [
+            {"role": "system", "content": "Return only valid JSON. Do not include explanations or markdown."},
+            {"role": "user", "content": prompt},
+        ],
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+    }
+    req = urllib.request.Request(
+        OPENAI_API_URL,
+        data=json.dumps(body).encode('utf-8'),
+        headers={
+            'Authorization': f'Bearer {OPENAI_API_KEY}',
+            'Content-Type': 'application/json',
+        },
+        method='POST',
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=40) as resp:
+            raw = resp.read().decode('utf-8')
+        data = json.loads(raw)
+        content = data.get('choices', [{}])[0].get('message', {}).get('content', '')
+        parsed, err = _extract_json_from_text(str(content))
+        if err:
+            return jsonify({'success': False, 'error': f'Invalid JSON from model: {err}', 'raw': str(content).strip()}), 502
+        if not isinstance(parsed, dict):
+            return jsonify({'success': False, 'error': 'Model returned non-object JSON', 'raw': str(content).strip()}), 502
+        return jsonify({'success': True, 'json': parsed, 'raw': str(content).strip()})
+    except urllib.error.HTTPError as e:
+        try:
+            err_body = e.read().decode('utf-8')
+        except Exception:
+            err_body = ''
+        return jsonify({'success': False, 'error': f'OpenAI error: {e.code} {err_body}'}), 502
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'OpenAI request failed: {e}'}), 502
+
+
 @app.route('/applications', methods=['GET'])
 def applications():
     """Return the tracked applications CSV as JSON rows."""
@@ -841,6 +936,46 @@ def serve_file():
         return send_file(real, mimetype='application/pdf', as_attachment=False, download_name=os.path.basename(real))
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
+
+
+@app.route('/applications/copy_resume', methods=['POST'])
+def applications_copy_resume():
+    """Copy a resume file into CURRENT_DIR with a fixed name.
+    Body: { file_path: str, file_name?: str }
+    """
+    payload = request.json or {}
+    file_path = str(payload.get('file_path') or '').strip()
+    if not file_path:
+        return jsonify({'success': False, 'error': 'Missing file_path'}), 400
+
+    try:
+        real = os.path.realpath(file_path)
+        base = os.path.realpath(TAILORED_DIR)
+        if not real.startswith(base + os.sep) and real != base:
+            return jsonify({'success': False, 'error': 'Access denied'}), 403
+        if not os.path.exists(real) or not os.path.isfile(real):
+            return jsonify({'success': False, 'error': 'File not found'}), 404
+
+        _ensure_dir(CURRENT_DIR)
+        name = str(payload.get('file_name') or 'ManasPeshweResume.pdf').strip()
+        name = os.path.basename(name)
+        name = ''.join(ch for ch in name if ch not in '\\/:*?"<>|').strip() or 'ManasPeshweResume.pdf'
+        if not name.lower().endswith('.pdf'):
+            name += '.pdf'
+        target = os.path.join(CURRENT_DIR, name)
+
+        if os.path.exists(target):
+            if os.path.isdir(target):
+                return jsonify({'success': False, 'error': 'Target path is a directory'}), 400
+            try:
+                os.remove(target)
+            except Exception as e:
+                return jsonify({'success': False, 'error': f'Failed to replace existing file: {e}'}), 500
+
+        shutil.copy2(real, target)
+        return jsonify({'success': True, 'file_path': target})
+    except Exception as e:
+        return jsonify({'success': False, 'error': f'Failed to copy resume: {e}'}), 500
 
 
 @app.route('/pdf_to_png', methods=['POST'])

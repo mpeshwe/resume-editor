@@ -8,6 +8,72 @@ const DEFAULT_REPHRASE_INSTRUCTION_TEMPLATE = (
   + 'Target <= {max_chars} characters to fit about two lines. '
   + 'Do not add new facts.'
 );
+const DEFAULT_PROMPT_TEMPLATE = `You are my close professional peer who has directly seen my growth, technical depth, collaboration style, and engineering impact.
+
+Task:
+Return a complete resume in JSON format tailored to the provided Job Description, using the base resume JSON. Keep the exact same structure and keys. Do not add or remove top level sections. Maintain the order: experience -> education -> projects -> skills. Output JSON only.
+
+Writing Requirements:
+- Every bullet must follow Google's XYZ formula: Accomplished X, as measured by Y, by doing Z.
+- Each bullet must be 30 to 32 words.
+- Avoid all special characters such as em dashes, smart quotes, arrows, bullets, unicode symbols, or decorative punctuation. Use only plain ASCII characters.
+- Percent sign (%) is allowed for metrics; escape as needed but keep other special characters out.
+- Wrap the most relevant keywords for the Job Description in ** **.
+- Maintain a tone appropriate for a rising engineer with about three years of experience: credible, thoughtful, collaborative, and clear.
+- Bullets must be specific, metric driven, and defensible. Avoid hype or keyword stuffing.
+- Keep metrics organic and realistic; ground numbers in plausible baselines, sample sizes, before/after deltas, and context that feels genuine.
+- Show collaboration, iterative improvement, design choices, experiments, and ownership of tooling.
+- Use strong action verbs from the Harvard list: engineered, optimized, designed, implemented, refined, automated, evaluated, validated, stabilized, accelerated, coordinated, collaborated.
+- Tie bullets to the Job Description focus areas.
+- Ensure bullets remain readable and human sounding.
+- Each professional experience role should contain exactly 4 bullets.
+- Each project should contain exactly 3 bullets.
+
+Rules:
+- Preserve all JSON keys exactly and only update values.
+- Do not add commentary outside the JSON.
+- Bullets must remain one to two lines within the JSON.
+- Do not invent unrealistic metrics. Use defensible improvements.
+
+Job Description:
+{JD}
+
+Base Resume JSON:
+{RESUME_JSON}
+
+Figure the keywords, what are they looking for.. include most of them organically in the experience. make sure there's no repeatation of sentences, as measured by... artfully keep it different while preserving the meaning. Focus on the main requirements, must haves and incorporate them in the resume organically, showing high level match. change my experience totally if needed show organic expertise for a 3 year experienced software engineer. introduce totally new projects to match the requirements, produce completely new experience bullets to say that I have the requirements.
+`;
+const DEFAULT_JD_SKILLS_SUMMARY_PROMPT = (
+  'Extract required skills and qualifications from the job description. '
+  + 'Return a concise, detailed bullet list with clear categories. '
+  + "Use '-' bullets, ASCII characters only, no extra commentary. "
+  + 'Include only categories that are explicitly present. '
+  + 'Do not invent requirements.'
+);
+const STORAGE_KEYS = {
+  promptTemplate: 'jobbuddy.promptTemplate',
+  promptTemplateDefault: 'jobbuddy.promptTemplateDefault',
+  jdSkillsPrompt: 'jobbuddy.jdSkillsPrompt',
+};
+const readLocalStorage = (key, fallback) => {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw !== null ? raw : fallback;
+  } catch (e) {
+    return fallback;
+  }
+};
+const writeLocalStorage = (key, value) => {
+  if (typeof window === 'undefined') return;
+  try {
+    if (value === null || typeof value === 'undefined') {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, String(value));
+    }
+  } catch (e) {}
+};
 const getDefaultRephraseInstruction = (maxChars = DEFAULT_REPHRASE_MAX_CHARS) => (
   DEFAULT_REPHRASE_INSTRUCTION_TEMPLATE.split('{max_chars}').join(String(maxChars))
 );
@@ -43,49 +109,27 @@ export default function ResumeEditor() {
   // View switching (editor <-> tracker)
   const [activeView, setActiveView] = useState('editor');
   // Prompt builder state
-  const [promptTemplate, setPromptTemplate] = useState(() => `You are my close professional peer who has directly seen my growth, technical depth, collaboration style, and engineering impact.
-
-Task:
-Return a complete resume in JSON format tailored to the provided Job Description, using the base resume JSON. Keep the exact same structure and keys. Do not add or remove top level sections. Maintain the order: experience -> education -> projects -> skills. Output JSON only.
-
-Writing Requirements:
-- Every bullet must follow Google's XYZ formula: Accomplished X, as measured by Y, by doing Z.
-- Each bullet must be 30 to 32 words.
-- Avoid all special characters such as em dashes, smart quotes, arrows, bullets, unicode symbols, or decorative punctuation. Use only plain ASCII characters.
-- Percent sign (%) is allowed for metrics; escape as needed but keep other special characters out.
-- Wrap the most relevant keywords for the Job Description in ** **. Keywords may include **Python**, **PyTorch**, **LLMs**, **evaluation**, **data quality**, **multimodal**, **alignment**, **RLHF**, **prompt design**, **synthetic data**, **safety**, **annotation**, **quality metrics**, **distributed systems**, **inference**, **training pipelines**, **scalability**.
-- Maintain a tone appropriate for a rising engineer with about three years of experience: credible, thoughtful, collaborative, and clear.
-- Bullets must be specific, metric driven, and defensible. Avoid hype or keyword stuffing.
-- Keep metrics organic and realistic; ground numbers in plausible baselines, sample sizes, before/after deltas, and context that feels genuine.
-- Show collaboration, iterative improvement, design choices, experiments, and ownership of tooling.
-- Use strong action verbs from the Harvard list: engineered, optimized, designed, implemented, refined, automated, evaluated, validated, stabilized, accelerated, coordinated, collaborated.
-- Tie bullets to the Job Description focus areas such as **data quality**, **human in the loop**, **synthetic data**, **evaluation systems**, **multimodal inputs**, **alignment**, **safety**, and **reliability**.
-- Ensure bullets remain readable and human sounding.
-- Each professional experience role should contain exactly 4 bullets.
-- Each project should contain exactly 3 bullets.
-
-Rules:
-- Preserve all JSON keys exactly and only update values.
-- Do not add commentary outside the JSON.
-- Bullets must remain one to two lines within the JSON.
-- Do not invent unrealistic metrics. Use defensible improvements.
-
-Job Description:
-{JD}
-
-Base Resume JSON:
-{RESUME_JSON}
-
-Figure the keywords, what are they looking for.. include most of them organically in the experience. make sure there's no repeatation of sentences, as measured by... artfully keep it different while preserving the meaning. Focus on the main requirements, must haves and incorporate them in the resume organically, showing high level match. change my experience totally if needed show organic expertise for a 3 year experienced software engineer. introduce totally new projects to match the requirements, produce completely new experience bullets to say that I have the requirements.
-`);
+  const [promptTemplateDefault, setPromptTemplateDefault] = useState(() => (
+    readLocalStorage(STORAGE_KEYS.promptTemplateDefault, DEFAULT_PROMPT_TEMPLATE)
+  ));
+  const [promptTemplate, setPromptTemplate] = useState(() => {
+    const stored = readLocalStorage(STORAGE_KEYS.promptTemplate, null);
+    if (stored !== null) return stored;
+    return readLocalStorage(STORAGE_KEYS.promptTemplateDefault, DEFAULT_PROMPT_TEMPLATE);
+  });
   const [jobDesc, setJobDesc] = useState('');
   const [promptCopied, setPromptCopied] = useState(false);
+  const [isCooking, setIsCooking] = useState(false);
+  const [cookError, setCookError] = useState(null);
   const [autoSaveJD, setAutoSaveJD] = useState(true);
   const [jdSaveStatus, setJdSaveStatus] = useState(null);
   const [jdSavePath, setJdSavePath] = useState('');
   const jdPastePendingRef = useRef(false);
   const jdAnalyzePendingRef = useRef(false);
   const [rephraseInstruction, setRephraseInstruction] = useState(() => getDefaultRephraseInstruction());
+  const [jdSkillsInstruction, setJdSkillsInstruction] = useState(() => (
+    readLocalStorage(STORAGE_KEYS.jdSkillsPrompt, DEFAULT_JD_SKILLS_SUMMARY_PROMPT)
+  ));
   const [jdSkillsSummary, setJdSkillsSummary] = useState('');
   const [jdSkillsStatus, setJdSkillsStatus] = useState(null);
   const [promptJobs, setPromptJobs] = useState([]);
@@ -95,6 +139,7 @@ Figure the keywords, what are they looking for.. include most of them organicall
   const [promptJobsProgress, setPromptJobsProgress] = useState({ done: 0, total: 0 });
   const [autoAnalyzePromptJobs, setAutoAnalyzePromptJobs] = useState(false);
   const [selectedPromptJobs, setSelectedPromptJobs] = useState(() => new Set());
+  const [promptJobsSeen, setPromptJobsSeen] = useState([]);
   const promptJobsInputRef = useRef(null);
   const promptJobsRunIdRef = useRef(0);
   const [selectedBullets, setSelectedBullets] = useState(() => new Set());
@@ -137,6 +182,15 @@ Figure the keywords, what are they looking for.. include most of them organicall
     }, 60 * 1000);
     return () => clearInterval(interval);
   }, []);
+  useEffect(() => {
+    writeLocalStorage(STORAGE_KEYS.promptTemplate, promptTemplate);
+  }, [promptTemplate]);
+  useEffect(() => {
+    writeLocalStorage(STORAGE_KEYS.promptTemplateDefault, promptTemplateDefault);
+  }, [promptTemplateDefault]);
+  useEffect(() => {
+    writeLocalStorage(STORAGE_KEYS.jdSkillsPrompt, jdSkillsInstruction);
+  }, [jdSkillsInstruction]);
   const toggleApplied = async (row, nextVal) => {
     try {
       setAppsError(null);
@@ -634,10 +688,19 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       return;
     }
   };
-  const requestRephrase = async (text) => {
+  const extractLeadingVerb = (line) => {
+    const cleaned = String(line || '')
+      .replace(/\*\*/g, '')
+      .replace(/^[^A-Za-z]+/, '')
+      .trim();
+    const match = cleaned.match(/^([A-Za-z]+)/);
+    return match ? match[1].toLowerCase() : '';
+  };
+  const requestRephrase = async (text, extraInstruction = '') => {
     const trimmed = String(text || '').trim();
     if (!trimmed) return '';
-    const instruction = String(rephraseInstruction || '').trim();
+    const baseInstruction = String(rephraseInstruction || '').trim() || getDefaultRephraseInstruction();
+    const instruction = extraInstruction ? `${baseInstruction}\n${extraInstruction}` : baseInstruction;
     const payload = { text: trimmed, max_chars: DEFAULT_REPHRASE_MAX_CHARS };
     if (instruction) payload.instruction = instruction;
     const res = await fetch('http://localhost:5000/rephrase', {
@@ -662,14 +725,26 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     }
     setIsBatchRephrasing(true);
     let failures = 0;
+    const usedVerbs = new Set();
     for (let i = 0; i < keys.length; i += 1) {
       const key = keys[i];
       const current = getBulletTextByKey(key);
       if (!current.trim()) continue;
       setLoadNotice(`Rephrasing ${i + 1}/${keys.length}...`);
       try {
-        const next = await requestRephrase(current);
-        if (next) updateBulletByKey(key, next);
+        const avoidVerbs = new Set(usedVerbs);
+        const originalVerb = extractLeadingVerb(current);
+        if (originalVerb) avoidVerbs.add(originalVerb);
+        const avoidList = Array.from(avoidVerbs).join(', ');
+        const extraInstruction = avoidList
+          ? `Do not start the sentence with any of these verbs: ${avoidList}. Use a different action verb.`
+          : 'Use a strong action verb to start the sentence.';
+        const next = await requestRephrase(current, extraInstruction);
+        if (next) {
+          updateBulletByKey(key, next);
+          const nextVerb = extractLeadingVerb(next);
+          if (nextVerb) usedVerbs.add(nextVerb);
+        }
       } catch (e) {
         failures += 1;
       }
@@ -815,6 +890,41 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     const opened = window.open(url, '_blank', 'noopener,noreferrer');
     if (!opened) {
       setAppsError('Popup blocked. Allow popups to open resumes.');
+    }
+  };
+  const openApplicationLink = async (row) => {
+    const link = String(row?.application_link || '').trim();
+    if (!link) return;
+    const path = String(row?.file_path || '').trim();
+    if (path) {
+      try {
+        const res = await fetch('http://localhost:5000/applications/copy_resume', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            file_path: path,
+            file_name: 'ManasPeshweResume.pdf',
+          }),
+        });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (err) {
+          data = null;
+        }
+        if (!res.ok || data?.success === false) {
+          const msg = data?.error || `Failed to copy resume (status ${res.status}).`;
+          setAppsError(msg);
+        }
+      } catch (err) {
+        setAppsError('Failed to copy resume. Is the backend running?');
+      }
+    } else {
+      setAppsError('No resume file available for this application.');
+    }
+    const opened = window.open(link, '_blank', 'noopener,noreferrer');
+    if (!opened) {
+      setAppsError('Popup blocked. Allow popups to open application links.');
     }
   };
 
@@ -1157,7 +1267,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
         .filter(line => line.trim())
         .map(line => {
           const formatted = applyMarkdownBold(line.trim(), escapeAll);
-          return `\\item ${formatted}`;
+          return `\\item[-] ${formatted}`;
         })
         .join('\n');
     };
@@ -1251,6 +1361,12 @@ ${skillsLatex}`,
   urlcolor=blue,
   pdfborder={0 0 0}
 ]{hyperref}
+\\usepackage{microtype}
+
+\\hyphenpenalty=5000
+\\exhyphenpenalty=5000
+\\tolerance=1000
+\\emergencystretch=3em
 \\setlength{\\parindent}{0pt}
 \\newcommand{\\FullRule}{\\noindent\\rule{\\linewidth}{${ruleThickness}pt}}
 
@@ -1579,6 +1695,47 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     [promptTemplate, baseResumeJSONText, jobDesc, jdSkillsSummary]
   );
 
+  const cookResumeFromPrompt = async () => {
+    const promptText = String(promptForCopy || '').trim();
+    if (!promptText) {
+      setLoadNotice('Prompt is empty');
+      setTimeout(() => setLoadNotice(null), 2000);
+      return;
+    }
+    if (isCooking) return;
+    setIsCooking(true);
+    setCookError(null);
+    try {
+      const res = await fetch('http://localhost:5000/resume/cook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: promptText }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || `Cook failed (${res.status})`);
+      }
+      if (!data?.json || typeof data.json !== 'object') {
+        throw new Error('No resume JSON returned');
+      }
+      applyJsonToState(data.json);
+      setJsonText(JSON.stringify(data.json, null, 2));
+      setJsonError(null);
+      setLoadedJsonName('Cooked from prompt');
+      setActiveView('editor');
+      setLoadNotice('Resume generated from prompt');
+      setTimeout(() => setLoadNotice(null), 2000);
+      compilePDF();
+    } catch (e) {
+      const msg = e?.message || 'Cook failed';
+      setCookError(msg);
+      setLoadNotice(msg);
+      setTimeout(() => setLoadNotice(null), 2500);
+    } finally {
+      setIsCooking(false);
+    }
+  };
+
   const saveJobDescription = async (text, source = 'manual') => {
     const jdText = String(text || '').trim();
     if (!jdText) {
@@ -1618,12 +1775,14 @@ Added introspection and telemetry modules for full-system observability (CPU sta
   const requestJdSkillsSummary = async (text, source = '') => {
     const jdText = String(text || '').trim();
     if (!jdText) return '';
+    const instruction = String(jdSkillsInstruction || '').trim();
     const res = await fetch('http://localhost:5000/job_descriptions/skills_summary', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         job_description: jdText,
         source,
+        ...(instruction ? { instruction } : {}),
       }),
     });
     const data = await res.json();
@@ -1695,7 +1854,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
         title: String(item?.title || item?.job_title || ''),
         company: String(item?.company || item?.company_name || ''),
         location: String(item?.location || ''),
-        url: String(item?.url || item?.application_link || ''),
+        url: String(item?.url || item?.jobLink || item?.application_link || ''),
         description,
         summary,
         summaryStatus,
@@ -1769,6 +1928,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     setPromptJobsError('');
     setPromptJobsProgress({ done: 0, total: 0 });
     setSelectedPromptJobs(new Set());
+    setPromptJobsSeen([]);
     const reader = new FileReader();
     reader.onload = () => {
       try {
@@ -1809,20 +1969,44 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     });
   };
 
+  const markPromptJobSeen = (job) => {
+    if (!job) return;
+    setPromptJobsSeen((prev) => {
+      const idx = prev.findIndex((item) => item.key === job.key);
+      if (idx !== -1) {
+        const next = [...prev];
+        next[idx] = { ...next[idx], ...job };
+        return next;
+      }
+      return [{ ...job }, ...prev];
+    });
+    removePromptJobsByKeys([job.key]);
+  };
+
   const selectPromptJob = (job) => {
     if (!job) return;
-    const jdText = String(job.description || '').trim();
+    const rawDesc = String(job.description || '').trim();
+    const link = String(job.url || '').trim();
+    const jdText = [link ? `Application Link: ${link}` : '', rawDesc].filter(Boolean).join('\n\n');
     setJobDesc(jdText);
+    setJobCompany(String(job.company || '').trim());
+    setJobTitle(String(job.title || '').trim());
+    setApplicationId(String(job.jobId || '').trim());
+    setApplicationLink(link);
+    markPromptJobSeen(job);
     const summaryText = String(job.summary || '').trim();
     if (summaryText) {
       setJdSkillsSummary(summaryText);
       setJdSkillsStatus('ready');
-      removePromptJobsByKeys([job.key]);
+      return;
+    }
+    if (!rawDesc) {
+      setJdSkillsSummary('');
+      setJdSkillsStatus(null);
       return;
     }
     setJdSkillsSummary('');
-    setJdSkillsStatus(null);
-    removePromptJobsByKeys([job.key]);
+    summarizeJobDescription(rawDesc, 'prompt_list');
   };
 
   const togglePromptJobSelection = (key) => {
@@ -1993,7 +2177,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
         </h2>
         <span className="text-xs text-gray-500">Drag to reorder</span>
       </div>
-      <p className="text-xs text-gray-500 mb-4">Reorder sections for PDF/JSON. Use Bold selection buttons near bullets to wrap highlighted text in ** **.</p>
+      <p className="text-xs text-gray-500 mb-4">Reorder sections for PDF/JSON. Use ** ** to mark bold text in bullets.</p>
       <div className="space-y-2">
         {sectionOrder.map((sec, idx) => (
           <div
@@ -2489,6 +2673,16 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                           const bulletKey = `exp-${idx}-${bulletIdx}`;
                           return (
                           <div key={bulletIdx} className="flex gap-2 items-start">
+                            <label className="mt-2">
+                              <input
+                                type="checkbox"
+                                checked={selectedBullets.has(bulletKey)}
+                                onChange={() => toggleBulletSelection(bulletKey)}
+                                disabled={isBatchRephrasing}
+                                className="h-3.5 w-3.5"
+                                aria-label="Select bullet for rephrase"
+                              />
+                            </label>
                             <textarea
                               ref={(el) => {
                                 if (!experienceBulletRefs.current[idx]) experienceBulletRefs.current[idx] = [];
@@ -2500,33 +2694,13 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                               className="flex-1 px-3 py-2 border rounded font-mono text-sm"
                               placeholder={`Bullet ${bulletIdx + 1}`}
                             />
-                            <div className="flex flex-col gap-1">
-                              <label className="text-[11px] text-gray-600 flex items-center gap-1">
-                                <input
-                                  type="checkbox"
-                                  checked={selectedBullets.has(bulletKey)}
-                                  onChange={() => toggleBulletSelection(bulletKey)}
-                                  disabled={isBatchRephrasing}
-                                  className="h-3.5 w-3.5"
-                                  aria-label="Select bullet for rephrase"
-                                />
-                                Select
-                              </label>
-                              <button
-                                type="button"
-                                onClick={() => wrapSelectionWithBold({ current: experienceBulletRefs.current[idx]?.[bulletIdx] }, bullet, (val) => updateExperienceBulletInline(idx, bulletIdx, val))}
-                                className="text-[11px] px-2 py-1 bg-indigo-50 text-indigo-700 rounded border border-indigo-200 hover:bg-indigo-100"
-                              >
-                                Bold
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => removeExperienceBullet(idx, bulletIdx)}
-                                className="text-[11px] px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 hover:bg-red-100"
-                              >
-                                Remove
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeExperienceBullet(idx, bulletIdx)}
+                              className="text-[11px] px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 hover:bg-red-100 self-start"
+                            >
+                              Remove
+                            </button>
                           </div>
                         );
                         })}
@@ -2566,6 +2740,16 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                   const bulletKey = `dgraph-${bulletIdx}`;
                   return (
                   <div key={bulletIdx} className="flex gap-2 items-start">
+                    <label className="mt-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedBullets.has(bulletKey)}
+                        onChange={() => toggleBulletSelection(bulletKey)}
+                        disabled={isBatchRephrasing}
+                        className="h-3.5 w-3.5"
+                        aria-label="Select bullet for rephrase"
+                      />
+                    </label>
                     <textarea
                       ref={(el) => { dgraphBulletRefs.current[bulletIdx] = el; }}
                       value={bullet}
@@ -2574,33 +2758,13 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                       className="flex-1 px-3 py-2 border rounded font-mono text-sm"
                       placeholder={`Bullet ${bulletIdx + 1}`}
                     />
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[11px] text-gray-600 flex items-center gap-1">
-                        <input
-                          type="checkbox"
-                          checked={selectedBullets.has(bulletKey)}
-                          onChange={() => toggleBulletSelection(bulletKey)}
-                          disabled={isBatchRephrasing}
-                          className="h-3.5 w-3.5"
-                          aria-label="Select bullet for rephrase"
-                        />
-                        Select
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => wrapSelectionWithBold({ current: dgraphBulletRefs.current[bulletIdx] }, bullet, (val) => setDgraphBullets(updateBulletLine(dgraphBullets, bulletIdx, val)))}
-                        className="text-[11px] px-2 py-1 bg-indigo-50 text-indigo-700 rounded border border-indigo-200 hover:bg-indigo-100"
-                      >
-                        Bold
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDgraphBullets(removeBulletLine(dgraphBullets, bulletIdx))}
-                        className="text-[11px] px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 hover:bg-red-100"
-                      >
-                        Remove
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDgraphBullets(removeBulletLine(dgraphBullets, bulletIdx))}
+                      className="text-[11px] px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 hover:bg-red-100 self-start"
+                    >
+                      Remove
+                    </button>
                   </div>
                 );
                 })}
@@ -2630,6 +2794,16 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                   const bulletKey = `tcs-${bulletIdx}`;
                   return (
                   <div key={bulletIdx} className="flex gap-2 items-start">
+                    <label className="mt-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedBullets.has(bulletKey)}
+                        onChange={() => toggleBulletSelection(bulletKey)}
+                        disabled={isBatchRephrasing}
+                        className="h-3.5 w-3.5"
+                        aria-label="Select bullet for rephrase"
+                      />
+                    </label>
                     <textarea
                       ref={(el) => { tcsBulletRefs.current[bulletIdx] = el; }}
                       value={bullet}
@@ -2638,33 +2812,13 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                       className="flex-1 px-3 py-2 border rounded font-mono text-sm"
                       placeholder={`Bullet ${bulletIdx + 1}`}
                     />
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[11px] text-gray-600 flex items-center gap-1">
-                        <input
-                          type="checkbox"
-                          checked={selectedBullets.has(bulletKey)}
-                          onChange={() => toggleBulletSelection(bulletKey)}
-                          disabled={isBatchRephrasing}
-                          className="h-3.5 w-3.5"
-                          aria-label="Select bullet for rephrase"
-                        />
-                        Select
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => wrapSelectionWithBold({ current: tcsBulletRefs.current[bulletIdx] }, bullet, (val) => setTcsBullets(updateBulletLine(tcsBullets, bulletIdx, val)))}
-                        className="text-[11px] px-2 py-1 bg-indigo-50 text-indigo-700 rounded border border-indigo-200 hover:bg-indigo-100"
-                      >
-                        Bold
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setTcsBullets(removeBulletLine(tcsBullets, bulletIdx))}
-                        className="text-[11px] px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 hover:bg-red-100"
-                      >
-                        Remove
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setTcsBullets(removeBulletLine(tcsBullets, bulletIdx))}
+                      className="text-[11px] px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 hover:bg-red-100 self-start"
+                    >
+                      Remove
+                    </button>
                   </div>
                 );
                 })}
@@ -2720,6 +2874,16 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                           const bulletKey = `proj-${idx}-${bulletIdx}`;
                           return (
                           <div key={bulletIdx} className="flex gap-2 items-start">
+                            <label className="mt-2">
+                              <input
+                                type="checkbox"
+                                checked={selectedBullets.has(bulletKey)}
+                                onChange={() => toggleBulletSelection(bulletKey)}
+                                disabled={isBatchRephrasing}
+                                className="h-3.5 w-3.5"
+                                aria-label="Select bullet for rephrase"
+                              />
+                            </label>
                             <textarea
                               ref={(el) => {
                                 if (!projectBulletRefs.current[idx]) projectBulletRefs.current[idx] = [];
@@ -2731,33 +2895,13 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                               className="flex-1 px-3 py-2 border rounded font-mono text-sm"
                               placeholder={`Bullet ${bulletIdx + 1}`}
                             />
-                            <div className="flex flex-col gap-1">
-                              <label className="text-[11px] text-gray-600 flex items-center gap-1">
-                                <input
-                                  type="checkbox"
-                                  checked={selectedBullets.has(bulletKey)}
-                                  onChange={() => toggleBulletSelection(bulletKey)}
-                                  disabled={isBatchRephrasing}
-                                  className="h-3.5 w-3.5"
-                                  aria-label="Select bullet for rephrase"
-                                />
-                                Select
-                              </label>
-                              <button
-                                type="button"
-                                onClick={() => wrapSelectionWithBold({ current: projectBulletRefs.current[idx]?.[bulletIdx] }, bullet, (val) => updateProjectBulletInline(idx, bulletIdx, val))}
-                                className="text-[11px] px-2 py-1 bg-indigo-50 text-indigo-700 rounded border border-indigo-200 hover:bg-indigo-100"
-                              >
-                                Bold
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => removeProjectBullet(idx, bulletIdx)}
-                                className="text-[11px] px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 hover:bg-red-100"
-                              >
-                                Remove
-                              </button>
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => removeProjectBullet(idx, bulletIdx)}
+                              className="text-[11px] px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 hover:bg-red-100 self-start"
+                            >
+                              Remove
+                            </button>
                           </div>
                         );
                         })}
@@ -2803,6 +2947,16 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                   const bulletKey = `proj1-${bulletIdx}`;
                   return (
                   <div key={bulletIdx} className="flex gap-2 items-start">
+                    <label className="mt-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedBullets.has(bulletKey)}
+                        onChange={() => toggleBulletSelection(bulletKey)}
+                        disabled={isBatchRephrasing}
+                        className="h-3.5 w-3.5"
+                        aria-label="Select bullet for rephrase"
+                      />
+                    </label>
                     <textarea
                       ref={(el) => { project1BulletRefs.current[bulletIdx] = el; }}
                       value={bullet}
@@ -2811,33 +2965,13 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                       className="flex-1 px-3 py-2 border rounded font-mono text-sm"
                       placeholder={`Bullet ${bulletIdx + 1}`}
                     />
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[11px] text-gray-600 flex items-center gap-1">
-                        <input
-                          type="checkbox"
-                          checked={selectedBullets.has(bulletKey)}
-                          onChange={() => toggleBulletSelection(bulletKey)}
-                          disabled={isBatchRephrasing}
-                          className="h-3.5 w-3.5"
-                          aria-label="Select bullet for rephrase"
-                        />
-                        Select
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => wrapSelectionWithBold({ current: project1BulletRefs.current[bulletIdx] }, bullet, (val) => setProject1Bullets(updateBulletLine(project1Bullets, bulletIdx, val)))}
-                        className="text-[11px] px-2 py-1 bg-indigo-50 text-indigo-700 rounded border border-indigo-200 hover:bg-indigo-100"
-                      >
-                        Bold
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setProject1Bullets(removeBulletLine(project1Bullets, bulletIdx))}
-                        className="text-[11px] px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 hover:bg-red-100"
-                      >
-                        Remove
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setProject1Bullets(removeBulletLine(project1Bullets, bulletIdx))}
+                      className="text-[11px] px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 hover:bg-red-100 self-start"
+                    >
+                      Remove
+                    </button>
                   </div>
                 );
                 })}
@@ -2874,6 +3008,16 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                   const bulletKey = `proj2-${bulletIdx}`;
                   return (
                   <div key={bulletIdx} className="flex gap-2 items-start">
+                    <label className="mt-2">
+                      <input
+                        type="checkbox"
+                        checked={selectedBullets.has(bulletKey)}
+                        onChange={() => toggleBulletSelection(bulletKey)}
+                        disabled={isBatchRephrasing}
+                        className="h-3.5 w-3.5"
+                        aria-label="Select bullet for rephrase"
+                      />
+                    </label>
                     <textarea
                       ref={(el) => { project2BulletRefs.current[bulletIdx] = el; }}
                       value={bullet}
@@ -2882,33 +3026,13 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                       className="flex-1 px-3 py-2 border rounded font-mono text-sm"
                       placeholder={`Bullet ${bulletIdx + 1}`}
                     />
-                    <div className="flex flex-col gap-1">
-                      <label className="text-[11px] text-gray-600 flex items-center gap-1">
-                        <input
-                          type="checkbox"
-                          checked={selectedBullets.has(bulletKey)}
-                          onChange={() => toggleBulletSelection(bulletKey)}
-                          disabled={isBatchRephrasing}
-                          className="h-3.5 w-3.5"
-                          aria-label="Select bullet for rephrase"
-                        />
-                        Select
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => wrapSelectionWithBold({ current: project2BulletRefs.current[bulletIdx] }, bullet, (val) => setProject2Bullets(updateBulletLine(project2Bullets, bulletIdx, val)))}
-                        className="text-[11px] px-2 py-1 bg-indigo-50 text-indigo-700 rounded border border-indigo-200 hover:bg-indigo-100"
-                      >
-                        Bold
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setProject2Bullets(removeBulletLine(project2Bullets, bulletIdx))}
-                        className="text-[11px] px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 hover:bg-red-100"
-                      >
-                        Remove
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setProject2Bullets(removeBulletLine(project2Bullets, bulletIdx))}
+                      className="text-[11px] px-2 py-1 bg-red-50 text-red-700 rounded border border-red-200 hover:bg-red-100 self-start"
+                    >
+                      Remove
+                    </button>
                   </div>
                 );
                 })}
@@ -3393,7 +3517,14 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                       </td>
                       <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
                         {r.application_link ? (
-                          <a href={r.application_link} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline">Open</a>
+                          <button
+                            type="button"
+                            className="text-blue-600 hover:underline"
+                            onClick={() => openApplicationLink(r)}
+                            title="Open application link and copy resume"
+                          >
+                            Open
+                          </button>
                         ) : ''}
                       </td>
                       <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
@@ -3462,6 +3593,45 @@ Added introspection and telemetry modules for full-system observability (CPU sta
             <h2 className="text-xl font-bold text-gray-800">Prompt Builder</h2>
             <div>
               <label className="block text-sm font-semibold text-gray-700 mb-2">Generic Prompt Template</label>
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <button
+                  onClick={() => {
+                    setPromptTemplate(promptTemplateDefault);
+                    setLoadNotice('Prompt template reset to default');
+                    setTimeout(() => setLoadNotice(null), 2000);
+                  }}
+                  className="px-2.5 py-1 text-[11px] rounded border border-gray-300 bg-white text-gray-800 hover:bg-gray-50"
+                >
+                  Reset to Default
+                </button>
+                <button
+                  onClick={() => {
+                    const trimmed = String(promptTemplate || '').trim();
+                    if (!trimmed) {
+                      setLoadNotice('Template is empty; not set as default');
+                      setTimeout(() => setLoadNotice(null), 2000);
+                      return;
+                    }
+                    setPromptTemplateDefault(promptTemplate);
+                    setLoadNotice('Default prompt template updated');
+                    setTimeout(() => setLoadNotice(null), 2000);
+                  }}
+                  className="px-2.5 py-1 text-[11px] rounded border border-gray-300 bg-white text-gray-800 hover:bg-gray-50"
+                >
+                  Set as Default
+                </button>
+                <button
+                  onClick={() => {
+                    setPromptTemplateDefault(DEFAULT_PROMPT_TEMPLATE);
+                    setPromptTemplate(DEFAULT_PROMPT_TEMPLATE);
+                    setLoadNotice('Restored built-in prompt template');
+                    setTimeout(() => setLoadNotice(null), 2000);
+                  }}
+                  className="px-2.5 py-1 text-[11px] rounded border border-gray-300 bg-white text-gray-800 hover:bg-gray-50"
+                >
+                  Restore Built-in
+                </button>
+              </div>
               <textarea
                 value={promptTemplate}
                 onChange={(e) => setPromptTemplate(e.target.value)}
@@ -3469,7 +3639,9 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                 className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-xs"
                 placeholder={`Write a template using {JD} and {RESUME_JSON} placeholders.\n\nExample:\nTask: Tailor resume JSON to the JD. Return JSON only.\n\nJD:\n{JD}\n\nResume:\n{RESUME_JSON}`}
               />
-              <p className="text-[11px] text-gray-500 mt-1">Use placeholders: {`{JD}`} and {`{RESUME_JSON}`}.</p>
+              <p className="text-[11px] text-gray-500 mt-1">
+                Use placeholders: {`{JD}`} and {`{RESUME_JSON}`}. Defaults are saved locally.
+              </p>
             </div>
             <div>
               <div className="flex items-center justify-between gap-3 mb-2">
@@ -3531,6 +3703,31 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                   placeholder="Paste a job description to generate a skills summary..."
                 />
               </div>
+              <div className="mt-3">
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block text-sm font-semibold text-gray-700">Skills Summary Prompt</label>
+                  <button
+                    onClick={() => {
+                      setJdSkillsInstruction(DEFAULT_JD_SKILLS_SUMMARY_PROMPT);
+                      setLoadNotice('Skills summary prompt reset');
+                      setTimeout(() => setLoadNotice(null), 2000);
+                    }}
+                    className="px-2.5 py-1 text-[11px] rounded border border-gray-300 bg-white text-gray-800 hover:bg-gray-50"
+                  >
+                    Reset to Default
+                  </button>
+                </div>
+                <textarea
+                  value={jdSkillsInstruction}
+                  onChange={(e) => setJdSkillsInstruction(e.target.value)}
+                  rows={4}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-xs"
+                  placeholder="Customize how skills are extracted..."
+                />
+                <p className="text-[11px] text-gray-500 mt-1">
+                  Used for Summarize Skills and JD JSON analysis. Saved locally.
+                </p>
+              </div>
             </div>
           </div>
 
@@ -3538,12 +3735,21 @@ Added introspection and telemetry modules for full-system observability (CPU sta
           <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-100 space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="text-lg font-semibold text-gray-800">Generated Prompt</h3>
-              <button
-                onClick={async () => { try { await navigator.clipboard.writeText(promptForCopy); setPromptCopied(true); setTimeout(()=>setPromptCopied(false),1500);} catch { window.prompt('Copy prompt:', promptForCopy);} }}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded ${promptCopied ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white hover:bg-slate-800'}`}
-              >
-                <Copy size={16} /> {promptCopied ? 'Copied!' : 'Copy Prompt'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={async () => { try { await navigator.clipboard.writeText(promptForCopy); setPromptCopied(true); setTimeout(()=>setPromptCopied(false),1500);} catch { window.prompt('Copy prompt:', promptForCopy);} }}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded ${promptCopied ? 'bg-emerald-600 text-white' : 'bg-slate-700 text-white hover:bg-slate-800'}`}
+                >
+                  <Copy size={16} /> {promptCopied ? 'Copied!' : 'Copy Prompt'}
+                </button>
+                <button
+                  onClick={cookResumeFromPrompt}
+                  disabled={isCooking || !String(promptForCopy || '').trim()}
+                  className={`flex items-center gap-2 px-3 py-1.5 rounded ${isCooking || !String(promptForCopy || '').trim() ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-amber-600 text-white hover:bg-amber-700'}`}
+                >
+                  <RefreshCw size={16} className={isCooking ? 'animate-spin' : ''} /> {isCooking ? 'COOKING...' : 'COOK'}
+                </button>
+              </div>
             </div>
             <textarea
               readOnly
@@ -3551,6 +3757,9 @@ Added introspection and telemetry modules for full-system observability (CPU sta
               rows={20}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-xs"
             />
+            {cookError && (
+              <p className="text-xs text-red-600">{cookError}</p>
+            )}
             <div>
               <h4 className="text-sm font-semibold text-gray-700 mb-1">Base Resume JSON (default)</h4>
               <textarea readOnly value={baseResumeJSONText} rows={12} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-xs" />
@@ -3561,7 +3770,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <h3 className="text-lg font-semibold text-gray-800">Prompt List from JD JSON</h3>
-              <p className="text-xs text-gray-500">Load a JSON array of job descriptions. Click a job to populate Job Description, then analyze when ready.</p>
+              <p className="text-xs text-gray-500">Load a JSON array of job descriptions. Click a job to populate the Job Description, auto-summarize it, and move it to Seen.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <input
@@ -3582,14 +3791,6 @@ Added introspection and telemetry modules for full-system observability (CPU sta
               >
                 <Upload size={14} />
                 Load JD JSON
-              </button>
-              <button
-                onClick={() => analyzePromptJobs()}
-                disabled={!promptJobs.length || promptJobsAnalyzing}
-                className={`flex items-center gap-2 px-3 py-1.5 rounded text-xs ${!promptJobs.length || promptJobsAnalyzing ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-slate-700 text-white hover:bg-slate-800'}`}
-              >
-                <RefreshCw size={14} />
-                {promptJobsAnalyzing ? 'Analyzing...' : 'Analyze JDs'}
               </button>
               <button
                 onClick={() => removePromptJobsByKeys(selectedPromptJobs)}
@@ -3730,6 +3931,50 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                   </div>
                 );
               })
+            )}
+          </div>
+          <div className="border-t border-gray-200 pt-4">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-semibold text-gray-800">Seen Jobs</h4>
+              <span className="text-[11px] text-gray-500">{promptJobsSeen.length} seen</span>
+            </div>
+            {promptJobsSeen.length === 0 ? (
+              <div className="text-sm text-gray-500 mt-2">No jobs seen yet.</div>
+            ) : (
+              <div className="space-y-2 mt-3 max-h-[260px] overflow-auto">
+                {promptJobsSeen.map((job) => {
+                  const rawDesc = String(job.description || '').replace(/\s+/g, ' ').trim();
+                  const preview = rawDesc ? `${rawDesc.slice(0, 160)}${rawDesc.length > 160 ? '...' : ''}` : 'No description found.';
+                  return (
+                    <div
+                      key={`seen-${job.key}`}
+                      className="border border-gray-200 rounded-lg p-3 bg-white"
+                    >
+                      <div className="text-sm font-semibold text-gray-800">
+                        {job.title || 'Untitled role'}
+                      </div>
+                      <div className="text-xs text-gray-500">
+                        {job.company || 'Unknown company'}
+                        {job.location ? ` - ${job.location}` : ''}
+                        {job.jobId ? ` - ${job.jobId}` : ''}
+                      </div>
+                      <div className="mt-2 text-xs text-gray-600">
+                        {preview}
+                      </div>
+                      {job.url ? (
+                        <a
+                          href={job.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] text-blue-600 hover:underline mt-1"
+                        >
+                          Open posting
+                        </a>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
         </div>
