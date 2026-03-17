@@ -8,7 +8,7 @@ const DEFAULT_REPHRASE_INSTRUCTION_TEMPLATE = (
   + 'Target <= {max_chars} characters to fit about two lines. '
   + 'Do not add new facts.'
 );
-const DEFAULT_PROMPT_TEMPLATE = `You are a senior resume writing assistant.
+const LEGACY_PROMPT_TEMPLATE = `You are a senior resume writing assistant.
 
 Task:
 Return an updated resume JSON tailored to the provided job description, using the base resume JSON.
@@ -33,6 +33,127 @@ Job Description:
 Base Resume JSON:
 {RESUME_JSON}
 `;
+const PREVIOUS_DEFAULT_PROMPT_TEMPLATE = `You are my close professional peer who has directly seen my growth, technical depth, collaboration style, and engineering impact.
+
+Task:
+Return a complete resume in JSON format tailored to the provided Job Description, using the base resume JSON. Keep the exact same structure and keys. Do not add or remove top level sections. Maintain the order: experience -> education -> projects -> skills. Output JSON only.
+
+Writing Requirements:
+
+* Every bullet must follow Google's XYZ formula: Accomplished X, as measured by Y, by doing Z.
+* Each bullet must be 30 to 32 words.
+* Avoid all special characters such as em dashes, smart quotes, arrows, bullets, unicode symbols, or decorative punctuation. Use only plain ASCII characters.
+* Percent sign (%) is allowed for metrics; escape as needed but keep other special characters out.
+* Wrap the most relevant keywords for the Job Description in ** **.
+* Maintain a tone appropriate for a rising engineer with about three years of experience: credible, thoughtful, collaborative, and clear.
+* Bullets must be specific, metric driven, and defensible. Avoid hype or keyword stuffing.
+* Keep metrics organic and realistic; ground numbers in plausible baselines, sample sizes, before and after deltas, and context that feels genuine.
+* Show collaboration, iterative improvement, design choices, experiments, and ownership of tooling.
+* Use strong action verbs such as engineered, optimized, designed, implemented, refined, automated, evaluated, validated, stabilized, accelerated, coordinated, collaborated.
+* Tie bullets to the Job Description focus areas.
+* Ensure bullets remain readable and human sounding.
+* Each professional experience role should contain exactly 4 bullets.
+* Each project should contain exactly 3 bullets.
+* Ensure variation in phrasing for impact clauses and avoid repetitive sentence structures.
+
+Truthfulness Constraints:
+
+* Do not invent new companies, roles, or responsibilities.
+* Do not fabricate technologies or tools that are not reasonably aligned with my background.
+* You may reframe and deepen existing experience, but must stay grounded in what I have plausibly done.
+* You may introduce projects only if they are realistic extensions of my current skills and could be explained confidently in an interview.
+* Do not claim production scale experience unless it is clearly supported by the base resume.
+
+Skill Alignment Rules:
+
+* If the Job Description requires a skill not explicitly present, map it to adjacent or transferable experience.
+* Emphasize learning, experimentation, or applied understanding instead of overstating expertise.
+* Use phrasing such as applied foundational knowledge of, experimented with, extended existing systems to incorporate, evaluated tradeoffs of, or prototyped solutions using.
+* Prioritize depth in fewer relevant areas rather than shallow coverage of many tools.
+
+Defensibility Filter:
+
+* Every bullet must be explainable under deep technical questioning.
+* Ensure I can discuss why a solution was chosen, what alternatives were considered, and what tradeoffs were made.
+* Avoid vague claims; include concrete system behavior, decisions, or constraints.
+* Ensure all metrics are realistic and tied to plausible scenarios.
+* Avoid claims that would require expertise beyond a three year experienced engineer unless clearly justified.
+
+Rules:
+
+* Preserve all JSON keys exactly and only update values.
+* Do not add commentary outside the JSON.
+* Bullets must remain one to two lines within the JSON.
+* Do not invent unrealistic metrics.
+
+Job Description:
+{JD}
+
+Base Resume JSON:
+{RESUME_JSON}
+`;
+const DEFAULT_PROMPT_TEMPLATE = `You are my close professional peer who has directly seen my growth, technical depth, collaboration style, and engineering impact.
+
+Task:
+Return a complete resume in JSON format tailored to the provided Job Description, using the base resume JSON. Keep the exact same structure and keys. Do not add or remove top level sections. Maintain the order: experience -> education -> projects -> skills. Output JSON only.
+
+Writing Requirements:
+
+* Every bullet must follow Google's XYZ formula: Accomplished X, as measured by Y, by doing Z.
+* Each bullet must be 30 to 32 words.
+* Avoid all special characters such as em dashes, smart quotes, arrows, bullets, unicode symbols, or decorative punctuation. Use only plain ASCII characters.
+* Percent sign (%) is allowed for metrics; escape as needed but keep other special characters out.
+* Wrap the most relevant keywords for the Job Description in ** **.
+* Maintain a tone appropriate for a rising engineer with about three years of experience: credible, thoughtful, collaborative, and clear.
+* Bullets must be specific, metric driven, and defensible. Avoid hype or keyword stuffing.
+* Keep metrics organic and realistic; ground numbers in plausible baselines, sample sizes, before and after deltas, and context that feels genuine.
+* Show collaboration, iterative improvement, design choices, experiments, and ownership of tooling.
+* Use strong action verbs such as engineered, optimized, designed, implemented, refined, automated, evaluated, validated, stabilized, accelerated, coordinated, collaborated.
+* Tie bullets to the Job Description focus areas.
+* Ensure bullets remain readable and human sounding.
+* Each professional experience role should contain exactly 4 bullets.
+* Each project should contain exactly 3 bullets.
+* Ensure variation in phrasing for impact clauses and avoid repetitive sentence structures.
+
+Truthfulness Constraints:
+
+* Do not invent new companies, roles, or responsibilities.
+* Do not fabricate technologies or tools that are not reasonably aligned with my background.
+* You may reframe and deepen existing experience, but must stay grounded in what I have plausibly done.
+* You may improve, replace, or add at most one project only if it is a very realistic extension of my current skills and something I could explain confidently in an interview.
+* Prefer personal, academic, prototype, or applied learning projects over polished startup style claims or fake production ownership.
+* If the existing projects already cover the job well, refine them instead of forcing a new project.
+* Do not claim production scale experience unless it is clearly supported by the base resume.
+
+Skill Alignment Rules:
+
+* If the Job Description requires a skill not explicitly present, map it to adjacent or transferable experience.
+* Emphasize learning, experimentation, or applied understanding instead of overstating expertise.
+* Use phrasing such as applied foundational knowledge of, experimented with, extended existing systems to incorporate, evaluated tradeoffs of, or prototyped solutions using.
+* Prioritize depth in fewer relevant areas rather than shallow coverage of many tools.
+
+Defensibility Filter:
+
+* Every bullet must be explainable under deep technical questioning.
+* Ensure I can discuss why a solution was chosen, what alternatives were considered, and what tradeoffs were made.
+* Avoid vague claims; include concrete system behavior, decisions, or constraints.
+* Ensure all metrics are realistic and tied to plausible scenarios.
+* Avoid claims that would require expertise beyond a three year experienced engineer unless clearly justified.
+
+Rules:
+
+* Preserve all JSON keys exactly and only update values.
+* Do not add commentary outside the JSON.
+* Bullets must remain one to two lines within the JSON.
+* Do not invent unrealistic metrics.
+* Any added project must remain modest in scope, technically consistent with the timeline, and natural for an early career engineer.
+
+Job Description:
+{JD}
+
+Base Resume JSON:
+{RESUME_JSON}
+`;
 const DEFAULT_JD_SKILLS_SUMMARY_PROMPT = (
   'Extract required skills and qualifications from the job description. '
   + 'Return a concise, detailed bullet list with clear categories. '
@@ -45,6 +166,8 @@ const STORAGE_KEYS = {
   promptTemplateDefault: 'jobbuddy.promptTemplateDefault',
   jdSkillsPrompt: 'jobbuddy.jdSkillsPrompt',
   defaultResumeJson: 'jobbuddy.defaultResumeJson',
+  activeView: 'jobbuddy.activeView',
+  editorSession: 'jobbuddy.editorSession',
 };
 const BACKEND_SETTINGS_DEFAULTS = {
   TAILORED_DIR: '',
@@ -55,8 +178,19 @@ const BACKEND_SETTINGS_DEFAULTS = {
   GOOGLE_SHEETS_SPREADSHEET_NAME: '',
   GOOGLE_SHEETS_PENDING_TAB: '',
   GOOGLE_SHEETS_APPLIED_TAB: '',
+  CURRENT_RESUME_FILE_NAME: 'CandidateResume.pdf',
   OPENAI_MODEL: 'gpt-4o-mini',
+  OPENAI_WRITER_MODEL: 'gpt-4o-mini',
+  OPENAI_REVIEW_MODEL: 'gpt-4o-mini',
+  OPENAI_EMBEDDING_MODEL: 'text-embedding-3-small',
+  OPENAI_EMBEDDING_API_URL: 'https://api.openai.com/v1/embeddings',
   OPENAI_API_URL: 'https://api.openai.com/v1/chat/completions',
+  RESUME_VARIANT_COUNT: '4',
+  CONTEXT_ENGINE_TOP_K: '4',
+  PIPELINE_EXECUTION_MODE: 'broker',
+  PIPELINE_BROKER_URL: 'redis://redis:6379/0',
+  PIPELINE_MAX_PARALLEL_WRITERS: '3',
+  PIPELINE_MAX_PARALLEL_REVIEWS: '6',
   OPENAI_API_KEY_SET: false,
 };
 const readLocalStorage = (key, fallback) => {
@@ -78,18 +212,46 @@ const writeLocalStorage = (key, value) => {
     }
   } catch (e) {}
 };
+const migratePromptTemplate = (value) => {
+  if (value === null || typeof value === 'undefined') return DEFAULT_PROMPT_TEMPLATE;
+  return value === LEGACY_PROMPT_TEMPLATE || value === PREVIOUS_DEFAULT_PROMPT_TEMPLATE ? DEFAULT_PROMPT_TEMPLATE : value;
+};
 const getDefaultRephraseInstruction = (maxChars = DEFAULT_REPHRASE_MAX_CHARS) => (
   DEFAULT_REPHRASE_INSTRUCTION_TEMPLATE.split('{max_chars}').join(String(maxChars))
 );
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000').replace(/\/+$/, '');
+const STATIC_METADATA_PLACEHOLDERS = new Set([
+  'COMPANY_NAME_HERE',
+  'JOB_TITLE_HERE',
+  'APPLICATION_ID_HERE',
+  'JOB_POSTING_URL_HERE',
+]);
+const extractFirstUrlFromText = (value) => {
+  const text = String(value || '').trim();
+  if (!text) return '';
+  const markdownMatch = text.match(/\[[^\]]+\]\((https?:\/\/[^\s)]+)\)/i);
+  if (markdownMatch?.[1]) return String(markdownMatch[1]).trim();
+  const rawMatch = text.match(/https?:\/\/[^\s<>"']+/i);
+  if (!rawMatch?.[0]) return '';
+  return String(rawMatch[0]).replace(/[),.;!?]+$/, '').trim();
+};
+const mergeResumeJsonMetadata = (resumeJson, overrides = {}) => {
+  const base = (resumeJson && typeof resumeJson === 'object' && !Array.isArray(resumeJson)) ? resumeJson : {};
+  const next = { ...base };
+  ['company', 'job_title', 'application_id', 'application_link'].forEach((field) => {
+    const value = String(overrides?.[field] || '').trim();
+    if (value) next[field] = value;
+  });
+  return next;
+};
 
 export default function ResumeEditor() {
-  const [name, setName] = useState('Manas Ajay Peshwe');
-  const [email, setEmail] = useState('manaspeshwe@gmail.com');
-  const [phone, setPhone] = useState('+1 (510) 377-4680');
-  const [linkedin, setLinkedin] = useState('https://www.linkedin.com/in/manas-peshwe/');
-  const [github, setGithub] = useState('https://github.com/mpeshwe/');
-  const [location, setLocation] = useState('Buffalo, NY');
+  const [name, setName] = useState('John Doe');
+  const [email, setEmail] = useState('john.doe@example.com');
+  const [phone, setPhone] = useState('+1 (555) 123-4567');
+  const [linkedin, setLinkedin] = useState('https://www.linkedin.com/in/johndoe/');
+  const [github, setGithub] = useState('https://github.com/johndoe/');
+  const [location, setLocation] = useState('San Francisco, CA');
   // Application info (enabled after JSON is applied)
   const [applicationLink, setApplicationLink] = useState('');
   const [applicationId, setApplicationId] = useState('');
@@ -112,15 +274,18 @@ export default function ResumeEditor() {
   const [draggingSection, setDraggingSection] = useState(null);
 
   // View switching (editor <-> tracker)
-  const [activeView, setActiveView] = useState('editor');
+  const [activeView, setActiveView] = useState(() => {
+    const stored = String(readLocalStorage(STORAGE_KEYS.activeView, 'editor') || '').trim();
+    return ['editor', 'tracker', 'skillmap', 'prompter', 'settings'].includes(stored) ? stored : 'editor';
+  });
   // Prompt builder state
   const [promptTemplateDefault, setPromptTemplateDefault] = useState(() => (
-    readLocalStorage(STORAGE_KEYS.promptTemplateDefault, DEFAULT_PROMPT_TEMPLATE)
+    migratePromptTemplate(readLocalStorage(STORAGE_KEYS.promptTemplateDefault, null))
   ));
   const [promptTemplate, setPromptTemplate] = useState(() => {
     const stored = readLocalStorage(STORAGE_KEYS.promptTemplate, null);
-    if (stored !== null) return stored;
-    return readLocalStorage(STORAGE_KEYS.promptTemplateDefault, DEFAULT_PROMPT_TEMPLATE);
+    if (stored !== null) return migratePromptTemplate(stored);
+    return migratePromptTemplate(readLocalStorage(STORAGE_KEYS.promptTemplateDefault, null));
   });
   const [jobDesc, setJobDesc] = useState('');
   const [promptCopied, setPromptCopied] = useState(false);
@@ -142,11 +307,16 @@ export default function ResumeEditor() {
   const [promptJobsError, setPromptJobsError] = useState('');
   const [promptJobsAnalyzing, setPromptJobsAnalyzing] = useState(false);
   const [promptJobsProgress, setPromptJobsProgress] = useState({ done: 0, total: 0 });
-  const [autoAnalyzePromptJobs, setAutoAnalyzePromptJobs] = useState(false);
   const [selectedPromptJobs, setSelectedPromptJobs] = useState(() => new Set());
   const [promptJobsSeen, setPromptJobsSeen] = useState([]);
   const promptJobsInputRef = useRef(null);
   const promptJobsRunIdRef = useRef(0);
+  const promptJobsStateReadyRef = useRef(false);
+  const [enqueueCooking, setEnqueueCooking] = useState(false);
+  const [cookQueueItems, setCookQueueItems] = useState([]);
+  const [cookQueueCounts, setCookQueueCounts] = useState({ queued: 0, processing: 0, ready: 0, error: 0 });
+  const [cookQueueLoading, setCookQueueLoading] = useState(false);
+  const [cookQueueError, setCookQueueError] = useState('');
   const [selectedBullets, setSelectedBullets] = useState(() => new Set());
   const [isBatchRephrasing, setIsBatchRephrasing] = useState(false);
   const [backendSettings, setBackendSettings] = useState(BACKEND_SETTINGS_DEFAULTS);
@@ -156,6 +326,13 @@ export default function ResumeEditor() {
   const [settingsNotice, setSettingsNotice] = useState('');
   const [openaiKeyInput, setOpenaiKeyInput] = useState('');
   const [clearOpenaiKey, setClearOpenaiKey] = useState(false);
+  const [contextEngineStatus, setContextEngineStatus] = useState(null);
+  const [contextEngineLoading, setContextEngineLoading] = useState(false);
+  const [contextEngineRebuilding, setContextEngineRebuilding] = useState(false);
+  const [contextEngineError, setContextEngineError] = useState('');
+  const [brokerStatus, setBrokerStatus] = useState(null);
+  const [brokerLoading, setBrokerLoading] = useState(false);
+  const [brokerError, setBrokerError] = useState('');
 
   // Applications tracker state
   const [apps, setApps] = useState([]);
@@ -173,6 +350,18 @@ export default function ResumeEditor() {
   const [includeHeaders, setIncludeHeaders] = useState(true);
   const [exporting, setExporting] = useState(false);
   const [deletingSelected, setDeletingSelected] = useState(false);
+  const [skillMapData, setSkillMapData] = useState(null);
+  const [skillMapLoading, setSkillMapLoading] = useState(false);
+  const [skillMapError, setSkillMapError] = useState('');
+  const [skillMapQuery, setSkillMapQuery] = useState('');
+  const [skillMapPriorityFilter, setSkillMapPriorityFilter] = useState('all');
+  const [skillMapStatusFilter, setSkillMapStatusFilter] = useState('all');
+  const [applicationCases, setApplicationCases] = useState({});
+  const [applicationCaseLoading, setApplicationCaseLoading] = useState({});
+  const [applicationCaseReviewing, setApplicationCaseReviewing] = useState({});
+  const [applicationCaseAsking, setApplicationCaseAsking] = useState({});
+  const [applicationCaseErrors, setApplicationCaseErrors] = useState({});
+  const [applicationCaseQuestionDrafts, setApplicationCaseQuestionDrafts] = useState({});
   const getFirstName = (fullName) => {
     const trimmed = String(fullName || '').trim();
     if (!trimmed) return '';
@@ -185,6 +374,18 @@ export default function ResumeEditor() {
   const extractDateKey = (value) => {
     const match = String(value || '').match(/(\d{4})-(\d{2})-(\d{2})/);
     return match ? `${match[1]}-${match[2]}-${match[3]}` : '';
+  };
+  const formatSessionTimestamp = (value) => {
+    const text = String(value || '').trim();
+    if (!text) return 'Not saved yet';
+    const date = new Date(text.replace(' ', 'T'));
+    if (Number.isNaN(date.getTime())) return text;
+    return date.toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    });
   };
   const [todayKey, setTodayKey] = useState(() => getLocalDateKey());
   useEffect(() => {
@@ -203,6 +404,175 @@ export default function ResumeEditor() {
   useEffect(() => {
     writeLocalStorage(STORAGE_KEYS.jdSkillsPrompt, jdSkillsInstruction);
   }, [jdSkillsInstruction]);
+  useEffect(() => {
+    writeLocalStorage(STORAGE_KEYS.activeView, activeView);
+  }, [activeView]);
+  const getPromptJobsProgress = (jobsList) => ({
+    done: (Array.isArray(jobsList) ? jobsList : []).filter((job) => job.summaryStatus === 'done' && String(job.summary || '').trim()).length,
+    total: Array.isArray(jobsList) ? jobsList.length : 0,
+  });
+  const mergePromptJobsSeen = (existing, additions) => {
+    const next = Array.isArray(existing) ? [...existing] : [];
+    (Array.isArray(additions) ? additions : []).forEach((job) => {
+      if (!job) return;
+      const idx = next.findIndex((item) => item.key === job.key);
+      if (idx !== -1) {
+        next[idx] = { ...next[idx], ...job };
+      } else {
+        next.unshift({ ...job });
+      }
+    });
+    return next;
+  };
+  const mergePromptJobs = (existing, additions, { prepend = false } = {}) => {
+    const next = Array.isArray(existing) ? [...existing] : [];
+    (Array.isArray(additions) ? additions : []).forEach((job) => {
+      if (!job) return;
+      const normalized = { ...job };
+      const idx = next.findIndex((item) => item.key === normalized.key);
+      if (idx !== -1) {
+        next[idx] = { ...next[idx], ...normalized };
+      } else if (prepend) {
+        next.unshift(normalized);
+      } else {
+        next.push(normalized);
+      }
+    });
+    return next;
+  };
+  const applyPromptJobsState = (payload) => {
+    const { rows: jobsRows } = normalizePromptJobs(payload?.jobs || []);
+    const { rows: seenRows } = normalizePromptJobs(payload?.seen || []);
+    const jobs = Array.isArray(jobsRows) ? jobsRows : [];
+    const seen = Array.isArray(seenRows) ? seenRows : [];
+    setPromptJobs(jobs);
+    setPromptJobsSeen(seen);
+    setPromptJobsFileName(String(payload?.file_name || payload?.fileName || ''));
+    setPromptJobsProgress(getPromptJobsProgress(jobs));
+    setSelectedPromptJobs((prev) => {
+      const allowed = new Set(jobs.map((job) => job.key));
+      const next = new Set();
+      for (const key of prev) {
+        if (allowed.has(key)) next.add(key);
+      }
+      return next;
+    });
+  };
+  const savePromptJobsState = async (stateOverride = null, { applyServerState = false, silent = true } = {}) => {
+    const payload = stateOverride || {
+      file_name: promptJobsFileName,
+      jobs: promptJobs,
+      seen: promptJobsSeen,
+    };
+    try {
+      const res = await fetch(`${API_BASE_URL}/prompt_jobs/state`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || `Prompt jobs save failed (${res.status})`);
+      }
+      if (applyServerState) {
+        applyPromptJobsState(data);
+      }
+      return data;
+    } catch (e) {
+      if (!silent) {
+        setPromptJobsError(e?.message || 'Failed to save prompt jobs state.');
+      }
+      return null;
+    }
+  };
+  const loadPromptJobsState = async ({ silent = true } = {}) => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/prompt_jobs/state`);
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || `Prompt jobs load failed (${res.status})`);
+      }
+      applyPromptJobsState(data);
+      return data;
+    } catch (e) {
+      if (!silent) {
+        setPromptJobsError(e?.message || 'Failed to load prompt jobs state.');
+      }
+      return null;
+    } finally {
+      promptJobsStateReadyRef.current = true;
+    }
+  };
+  const loadCookQueue = async ({ silent = false } = {}) => {
+    if (!silent) setCookQueueLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/cook_queue`);
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || `Cook queue load failed (${res.status})`);
+      }
+      const items = Array.isArray(data.items) ? data.items : [];
+      setCookQueueItems(items);
+      setCookQueueCounts({
+        queued: Number(data?.counts?.queued || 0),
+        processing: Number(data?.counts?.processing || 0),
+        ready: Number(data?.counts?.ready || 0),
+        error: Number(data?.counts?.error || 0),
+      });
+      setCookQueueError('');
+      return data;
+    } catch (e) {
+      setCookQueueError(e?.message || 'Failed to load cook queue.');
+      return null;
+    } finally {
+      if (!silent) setCookQueueLoading(false);
+    }
+  };
+  const removeCookQueueItem = async (itemId) => {
+    const id = String(itemId || '').trim();
+    if (!id) return null;
+    const res = await fetch(`${API_BASE_URL}/cook_queue/remove`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data?.success) {
+      throw new Error(data?.error || `Failed to remove queue item (${res.status})`);
+    }
+    setCookQueueItems(Array.isArray(data.items) ? data.items : []);
+    setCookQueueCounts({
+      queued: Number(data?.counts?.queued || 0),
+      processing: Number(data?.counts?.processing || 0),
+      ready: Number(data?.counts?.ready || 0),
+      error: Number(data?.counts?.error || 0),
+    });
+    setCookQueueError('');
+    return data;
+  };
+  const retryCookQueueItems = async ({ id = '', failedOnly = false } = {}) => {
+    const payload = {};
+    if (id) payload.id = String(id || '').trim();
+    if (failedOnly) payload.failed_only = true;
+    const res = await fetch(`${API_BASE_URL}/cook_queue/retry`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || !data?.success) {
+      throw new Error(data?.error || `Failed to retry queue item (${res.status})`);
+    }
+    setCookQueueItems(Array.isArray(data.items) ? data.items : []);
+    setCookQueueCounts({
+      queued: Number(data?.counts?.queued || 0),
+      processing: Number(data?.counts?.processing || 0),
+      ready: Number(data?.counts?.ready || 0),
+      error: Number(data?.counts?.error || 0),
+    });
+    setCookQueueError('');
+    return data;
+  };
   const toggleApplied = async (row, nextVal) => {
     try {
       setAppsError(null);
@@ -222,6 +592,11 @@ export default function ResumeEditor() {
       }
       const appliedDate = nextVal ? getLocalDateKey() : '';
       setApps(prev => (prev || []).map(r => r.file_path === row.file_path ? { ...r, applied: !!nextVal, applied_date: appliedDate } : r));
+      setApplicationCases((prev) => {
+        const existing = prev[row.file_path];
+        if (!existing) return prev;
+        return { ...prev, [row.file_path]: { ...existing, applied: !!nextVal, applied_date: appliedDate } };
+      });
       if (nextVal) {
         // Clear current folder when a job is marked applied
         try {
@@ -243,42 +618,42 @@ export default function ResumeEditor() {
   const [manualPageBreaks, setManualPageBreaks] = useState({});
   
   const [dgraphBullets, setDgraphBullets] = useState(
-    `Developed a domain-specific RAG chatbot, enhancing conversational AI quality and improving customer support outcomes based on internal evaluations.
-Optimized RAG workflows with OCR, PII masking, vector indexing, and LangChain-based orchestration, improving response times and retrieval accuracy.
-Created and deployed models across AWS environments; built APIs to streamline data ingestion and integrate with Large Language Model (LLM) pipelines.
-Implemented comprehensive testing frameworks for AI model validation, achieving 50\% reduction in production bugs and ensuring reliable model performance across diverse datasets.
-Built monitoring and alerting systems using Prometheus and Grafana, proactively identifying system bottlenecks and reducing downtime by 30\%.`
+    `Built backend services in Python and Node.js to support customer-facing workflows across web and API products.
+Designed REST APIs and PostgreSQL schemas, reducing average request latency by 35 percent.
+Implemented CI/CD pipelines with GitHub Actions and Docker, improving deployment reliability and release speed.
+Added observability with structured logging, metrics, and alerts to reduce incident response time.
+Partnered with product and design teams to ship roadmap features from planning through production.`
   );
   
   const [tcsBullets, setTcsBullets] = useState(
-    `Built high-performance platforms on AWS (Lambda, SageMaker, DynamoDB), delivering scalable and reliable infrastructure for enterprise financial analytics.
-Developed ML models with MLOps CI/CD pipelines, cutting training and deployment times by 30\% across 15+ workflows.
-Automated document processing with AWS Textract/Comprehend, reducing manual workload by 80\% and accelerating compliance reporting.
-Designed and implemented secure data pipelines with encryption and access controls, ensuring compliance with financial industry regulations and handling 50,000+ sensitive transactions daily.
-Maintained comprehensive documentation and conducted knowledge transfer sessions, enabling seamless project handoffs and reducing onboarding time by 15 days.`
+    `Developed internal tools with React and Flask that automated reporting workflows for operations teams.
+Migrated legacy batch jobs to event-driven services, improving throughput and data freshness.
+Built ETL pipelines and validation checks for analytics datasets used in weekly business reviews.
+Wrote unit and integration tests, improving service reliability and reducing production regressions.
+Collaborated with stakeholders to translate business requirements into scoped technical deliverables.`
   );
   
-  const [project1Title, setProject1Title] = useState('Multi-Model Training System with GRPO \\& Multi-View Fine-Tuning');
+  const [project1Title, setProject1Title] = useState('TaskFlow: Collaborative Project Management Platform');
   const [project1Bullets, setProject1Bullets] = useState(
-    `Built a distributed training system combining a 1.5B student, 7B reward model, and 14B meta-teacher, deployed on dual A100 GPUs with SGLang infrastructure.
-Implemented Group Relative Policy Optimization (GRPO) with an adaptive feedback loop, yielding a 20\% relative lift on GSM8K (exact-match, pass@1) compared to a baseline fine-tune.
-Engineered context engineering with 4-level adaptive scaffolding (Heavy, Medium, Light, Minimal), dynamically adjusting teaching intensity and achieving 50\% reduction in training failures.
-Built a robust response normalization pipeline handling varied formats (JSON, Markdown, prose) and converting to PRM-compatible step-separated format, resolving model compatibility issues across 30,000+ training samples.`
+    `Built a full-stack project management app using React, Node.js, and PostgreSQL with role-based access controls.
+Implemented Kanban-style workflows, task comments, and activity history to improve team collaboration.
+Added real-time updates with WebSockets and optimized API queries to keep board interactions responsive.
+Deployed the application with Docker and CI/CD automation for repeatable releases across environments.`
   );
   
-  const [project2Title, setProject2Title] = useState('JouleTrace: Energy Measurement and Profiling Framework');
+  const [project2Title, setProject2Title] = useState('ShopSight: E-commerce Analytics Dashboard');
   const [project2Bullets, setProject2Bullets] = useState(
-    `Built JouleTrace, a microservice framework for reproducible energy and performance measurement of ML workloads, integrating Intel RAPL and PCM counters via a FastAPI interface for transparent reporting.
-Enhanced reproducibility through deterministic scheduling, CPU pinning, and baseline subtraction, yielding stable, variance-bounded power readings across repeated trials.
-Deployed asynchronous orchestration using Celery and Docker, enabling isolated experiment execution and automated large-batch profiling across heterogeneous nodes.
-Added introspection and telemetry modules for full-system observability (CPU states, topology, resource timelines), enabling scalable benchmarking of model training efficiency and energy consumption.`
+    `Built an analytics dashboard using React and FastAPI to visualize sales, conversion, and retention metrics.
+Integrated data from transactional and marketing sources through scheduled ETL jobs and modelled aggregates.
+Designed chart components with drill-down filters to help teams identify trends by channel, region, and product.
+Implemented alerting for anomalous KPI movements and exported scheduled reports for stakeholders.`
   );
   
-  const [languages, setLanguages] = useState('Python, Go, Java, SQL, JavaScript');
-  const [aiml, setAiml] = useState('PyTorch, TensorFlow, Hugging Face, LLM Fine-tuning, NLP, RAG Systems, LangChain, SGLang, Multi-Model Training');
-  const [cloud, setCloud] = useState('AWS (SageMaker, Lambda, Bedrock, Textract, Comprehend), Docker, Kubernetes');
-  const [systems, setSystems] = useState('Distributed Computing, Consensus Algorithms, Fault Tolerance, Raft Protocol');
-  const [monitoring, setMonitoring] = useState('Prometheus, Grafana, Data Encryption, Access Controls');
+  const [languages, setLanguages] = useState('Python, JavaScript, TypeScript, Java, SQL');
+  const [aiml, setAiml] = useState('Scikit-learn, TensorFlow, Data Analysis, Feature Engineering, Experiment Tracking');
+  const [cloud, setCloud] = useState('AWS (EC2, S3, RDS, Lambda), Docker, Kubernetes, GitHub Actions');
+  const [systems, setSystems] = useState('REST APIs, Distributed Systems, Caching, Message Queues');
+  const [monitoring, setMonitoring] = useState('Prometheus, Grafana, Structured Logging, Access Controls');
   // Dynamic skills map when provided by JSON
   const [dynamicSkills, setDynamicSkills] = useState({});
   
@@ -302,6 +677,8 @@ Added introspection and telemetry modules for full-system observability (CPU sta
   const [loadNotice, setLoadNotice] = useState(null);
   const [jsonText, setJsonText] = useState('');
   const [jsonError, setJsonError] = useState(null);
+  const [editorSessionSavedAt, setEditorSessionSavedAt] = useState('');
+  const [editorSessionRestored, setEditorSessionRestored] = useState(false);
   const [jsonCopied, setJsonCopied] = useState(false);
   const [skillNewValue, setSkillNewValue] = useState({}); // per-category pending token input
 
@@ -504,6 +881,30 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     if (!s) return '';
     const md = String(s).match(/\[([^\]]+)\]\(([^\)]+)\)/);
     return md ? md[2] : String(s).trim();
+  };
+  const normalizeStaticMetadataValue = (value) => {
+    const text = String(value || '').trim();
+    if (!text) return '';
+    return STATIC_METADATA_PLACEHOLDERS.has(text) ? '' : text;
+  };
+  const resolveApplicationLinkValue = (preferred, fallbackText = '') => {
+    const direct = extractLink(String(preferred || '').trim());
+    if (direct && !STATIC_METADATA_PLACEHOLDERS.has(direct)) return direct;
+    return extractFirstUrlFromText(fallbackText);
+  };
+  const buildStaticPromptMetadataBlock = (metadata = {}) => {
+    const companyValue = normalizeStaticMetadataValue(metadata.company);
+    const jobTitleValue = normalizeStaticMetadataValue(metadata.job_title);
+    const applicationIdValue = normalizeStaticMetadataValue(metadata.application_id);
+    const applicationLinkValue = normalizeStaticMetadataValue(metadata.application_link);
+    const lines = [
+      companyValue ? `Company: ${companyValue}` : '',
+      jobTitleValue ? `Job Title: ${jobTitleValue}` : '',
+      applicationIdValue ? `Application ID: ${applicationIdValue}` : '',
+      applicationLinkValue ? `Application Link: ${applicationLinkValue}` : '',
+    ].filter(Boolean);
+    if (!lines.length) return '';
+    return ['Static Application Metadata:', ...lines].join('\n');
   };
 
   const SECTION_ALIASES = {
@@ -1094,6 +1495,87 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     }
   };
 
+  const setApplicationCaseFlag = (setter, filePath, value) => {
+    const key = String(filePath || '').trim();
+    if (!key) return;
+    setter((prev) => ({ ...prev, [key]: value }));
+  };
+  const clearApplicationCaseError = (filePath) => {
+    const key = String(filePath || '').trim();
+    if (!key) return;
+    setApplicationCaseErrors((prev) => ({ ...prev, [key]: '' }));
+  };
+  const loadApplicationCase = async (row, { silent = false } = {}) => {
+    const filePath = String(row?.file_path || '').trim();
+    if (!filePath) return null;
+    if (!silent) setApplicationCaseFlag(setApplicationCaseLoading, filePath, true);
+    clearApplicationCaseError(filePath);
+    try {
+      const res = await fetch(`${API_BASE_URL}/application_case?file_path=${encodeURIComponent(filePath)}`);
+      const data = await res.json();
+      if (!res.ok || !data?.success || !data?.case) {
+        throw new Error(data?.error || `Failed to load case (${res.status})`);
+      }
+      setApplicationCases((prev) => ({ ...prev, [filePath]: data.case }));
+      return data.case;
+    } catch (e) {
+      setApplicationCaseErrors((prev) => ({ ...prev, [filePath]: e?.message || 'Failed to load case' }));
+      return null;
+    } finally {
+      if (!silent) setApplicationCaseFlag(setApplicationCaseLoading, filePath, false);
+    }
+  };
+  const runApplicationCaseReview = async (row) => {
+    const filePath = String(row?.file_path || '').trim();
+    if (!filePath) return null;
+    setApplicationCaseFlag(setApplicationCaseReviewing, filePath, true);
+    clearApplicationCaseError(filePath);
+    try {
+      const res = await fetch(`${API_BASE_URL}/application_case/review`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file_path: filePath }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success || !data?.case) {
+        throw new Error(data?.error || `Failed to review case (${res.status})`);
+      }
+      setApplicationCases((prev) => ({ ...prev, [filePath]: data.case }));
+      return data.case;
+    } catch (e) {
+      setApplicationCaseErrors((prev) => ({ ...prev, [filePath]: e?.message || 'Failed to review case' }));
+      return null;
+    } finally {
+      setApplicationCaseFlag(setApplicationCaseReviewing, filePath, false);
+    }
+  };
+  const askApplicationCaseQuestion = async (row) => {
+    const filePath = String(row?.file_path || '').trim();
+    const question = String(applicationCaseQuestionDrafts[filePath] || '').trim();
+    if (!filePath || !question) return null;
+    setApplicationCaseFlag(setApplicationCaseAsking, filePath, true);
+    clearApplicationCaseError(filePath);
+    try {
+      const res = await fetch(`${API_BASE_URL}/application_case/ask`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ file_path: filePath, question }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success || !data?.case) {
+        throw new Error(data?.error || `Failed to ask case question (${res.status})`);
+      }
+      setApplicationCases((prev) => ({ ...prev, [filePath]: data.case }));
+      setApplicationCaseQuestionDrafts((prev) => ({ ...prev, [filePath]: '' }));
+      return data.case;
+    } catch (e) {
+      setApplicationCaseErrors((prev) => ({ ...prev, [filePath]: e?.message || 'Failed to ask case question' }));
+      return null;
+    } finally {
+      setApplicationCaseFlag(setApplicationCaseAsking, filePath, false);
+    }
+  };
+
   const predictedPdfName = useMemo(() => {
     const sanitize = (s) => String(s || '').replace(/[^a-zA-Z0-9_.\- ]+/g, '').trim().replace(/\s+/g, '-');
     const dateStr = new Date().toISOString().slice(0, 10);
@@ -1170,6 +1652,78 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     });
     return rows;
   }, [apps, appsQuery, appsSortKey, appsSortDir, appsTab]);
+  const sortedCookQueueItems = useMemo(() => (
+    [...cookQueueItems].sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')))
+  ), [cookQueueItems]);
+  const getCookQueueItemKey = (item) => (
+    [
+      String(item?.id || '').trim(),
+      String(item?.created_at || '').trim(),
+      String(item?.company || '').trim(),
+      String(item?.job_title || '').trim(),
+      String(item?.job_id || '').trim(),
+      String(item?.application_link || '').trim(),
+    ].join('||').toLowerCase()
+  );
+  const readyCookQueueItems = useMemo(
+    () => sortedCookQueueItems.filter((item) => item.status === 'ready'),
+    [sortedCookQueueItems]
+  );
+  const activeCookQueueList = useMemo(
+    () => sortedCookQueueItems.filter((item) => item.status === 'queued' || item.status === 'processing'),
+    [sortedCookQueueItems]
+  );
+  const failedCookQueueItems = useMemo(
+    () => sortedCookQueueItems.filter((item) => item.status === 'error'),
+    [sortedCookQueueItems]
+  );
+  const queueActiveCount = useMemo(
+    () => Number(cookQueueCounts.queued || 0) + Number(cookQueueCounts.processing || 0),
+    [cookQueueCounts]
+  );
+  const pendingApplicationsCount = useMemo(
+    () => (Array.isArray(apps) ? apps.filter((row) => !row.applied).length : 0),
+    [apps]
+  );
+  const appliedApplicationsCount = useMemo(
+    () => (Array.isArray(apps) ? apps.filter((row) => !!row.applied).length : 0),
+    [apps]
+  );
+  const skillMapItems = useMemo(
+    () => (Array.isArray(skillMapData?.all_skills) ? skillMapData.all_skills : []),
+    [skillMapData]
+  );
+  const filteredSkillMapItems = useMemo(() => {
+    const q = String(skillMapQuery || '').trim().toLowerCase();
+    return skillMapItems.filter((item) => {
+      const priority = String(item?.priority || '').toLowerCase();
+      const status = String(item?.status || '').toLowerCase();
+      if (skillMapPriorityFilter !== 'all' && priority !== String(skillMapPriorityFilter).toLowerCase()) return false;
+      if (skillMapStatusFilter !== 'all' && status !== String(skillMapStatusFilter).toLowerCase()) return false;
+      if (!q) return true;
+      const requestedBy = Array.isArray(item?.sample_requested_by)
+        ? item.sample_requested_by.map((sample) => `${sample?.company || ''} ${sample?.job_title || ''}`).join(' ')
+        : '';
+      return (
+        String(item?.skill || '').toLowerCase().includes(q)
+        || String(item?.category || '').toLowerCase().includes(q)
+        || String(item?.action || '').toLowerCase().includes(q)
+        || requestedBy.toLowerCase().includes(q)
+      );
+    });
+  }, [skillMapItems, skillMapPriorityFilter, skillMapStatusFilter, skillMapQuery]);
+  const highPrioritySkillGaps = useMemo(
+    () => skillMapItems.filter((item) => item?.gap && item?.priority === 'High'),
+    [skillMapItems]
+  );
+  const mediumPrioritySkillGaps = useMemo(
+    () => skillMapItems.filter((item) => item?.gap && item?.priority === 'Medium'),
+    [skillMapItems]
+  );
+  const claimedSkillItems = useMemo(
+    () => skillMapItems.filter((item) => item?.claimed_current),
+    [skillMapItems]
+  );
 
   // Keep selection consistent when app list changes
   useEffect(() => {
@@ -1219,7 +1773,6 @@ Added introspection and telemetry modules for full-system observability (CPU sta
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             file_path: path,
-            file_name: 'ManasPeshweResume.pdf',
           }),
         });
         let data = null;
@@ -1242,6 +1795,277 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     if (!opened) {
       setAppsError('Popup blocked. Allow popups to open application links.');
     }
+  };
+  const renderCookQueuePanel = ({ title = 'Cook Queue', description = '' } = {}) => (
+    <div className="rounded-xl border border-gray-200 bg-white p-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <h3 className="text-sm font-semibold text-gray-800">{title}</h3>
+          {description ? (
+            <p className="text-xs text-gray-500">{description}</p>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-2 text-xs text-gray-500">
+          <span>Pending {cookQueueCounts.queued + cookQueueCounts.processing}</span>
+          <span>Finished {readyCookQueueItems.length}</span>
+          <span>Failed {cookQueueCounts.error}</span>
+          <button
+            onClick={async () => {
+              try {
+                const data = await retryCookQueueItems({ failedOnly: true });
+                setLoadNotice(`Retried ${data?.retried || 0} failed pipeline${Number(data?.retried || 0) === 1 ? '' : 's'}`);
+                setTimeout(() => setLoadNotice(null), 2500);
+              } catch (e) {
+                setCookQueueError(e?.message || 'Failed to retry failed pipelines.');
+              }
+            }}
+            className={`px-3 py-1.5 rounded border ${failedCookQueueItems.length === 0 ? 'border-gray-200 bg-gray-100 text-gray-400 cursor-not-allowed' : 'border-rose-200 bg-white text-rose-700 hover:bg-rose-50'}`}
+            disabled={failedCookQueueItems.length === 0}
+          >
+            Retry Failed
+          </button>
+          <button
+            onClick={() => loadCookQueue()}
+            className="px-3 py-1.5 rounded bg-slate-800 text-white hover:bg-slate-900"
+            disabled={cookQueueLoading}
+          >
+            {cookQueueLoading ? 'Refreshing...' : 'Refresh Queue'}
+          </button>
+        </div>
+      </div>
+      {cookQueueError && (
+        <div className="mt-3 text-sm text-red-600">{cookQueueError}</div>
+      )}
+      {sortedCookQueueItems.length === 0 ? (
+        <div className="mt-3 text-sm text-gray-500">No pipeline runs yet.</div>
+      ) : (
+        <div className="mt-4 grid gap-4 lg:grid-cols-3">
+          <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+            <div className="text-xs font-semibold uppercase tracking-wide text-amber-800">Pending</div>
+            <div className="mt-3 space-y-2 max-h-56 overflow-auto">
+              {activeCookQueueList.length === 0 ? (
+                <div className="text-xs text-amber-900/70">No pending jobs.</div>
+              ) : (
+                activeCookQueueList.map((item) => (
+                  <div key={item.id} className="rounded-lg border border-amber-200 bg-white p-3">
+                    <div className="text-sm font-semibold text-gray-800">{item.job_title || 'Untitled role'}</div>
+                    <div className="text-xs text-gray-500">{item.company || 'Unknown company'}</div>
+                    <div className="mt-2 text-[11px] text-amber-700 capitalize">
+                      {item.pipeline_stage || (item.status === 'processing' ? 'processing' : 'queued')}
+                    </div>
+                    <div className="mt-1 text-[11px] text-amber-900/80">
+                      {item.progress_note || (item.status === 'processing' ? 'Pipeline running' : 'Waiting for worker')}
+                    </div>
+                    <div className="mt-1 text-[11px] text-amber-900/70">
+                      Variants: {item.variant_count || '-'}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+          <div className="rounded-lg border border-emerald-200 bg-emerald-50/60 p-3">
+            <div className="text-xs font-semibold uppercase tracking-wide text-emerald-800">Finished</div>
+            <div className="mt-3 space-y-2 max-h-56 overflow-auto">
+              {readyCookQueueItems.length === 0 ? (
+                <div className="text-xs text-emerald-900/70">No finished resumes.</div>
+              ) : (
+                readyCookQueueItems.map((item) => {
+                  const finalReview = item?.final_review || item?.selected_review || {};
+                  const reviewerScores = finalReview?.reviewer_scores || {};
+                  const candidateSummaries = Array.isArray(item?.candidates) ? [...item.candidates] : [];
+                  candidateSummaries.sort((a, b) => Number(b?.aggregate_score || 0) - Number(a?.aggregate_score || 0));
+                  const historyLabel = String(item?.history_path || '').split(/[\\/]/).pop() || '';
+                  const finalScore = finalReview?.aggregate_score ?? item?.selected_candidate_score ?? '-';
+                  const appliedFeedback = Array.isArray(item?.revision_feedback) ? item.revision_feedback : [];
+                  const synthesisSummary = String(item?.revision_synthesis?.summary || '').trim();
+                  return (
+                    <div
+                      key={item.id || getCookQueueItemKey(item)}
+                      className="rounded-lg border border-emerald-200 bg-white p-3"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div>
+                          <div className="text-sm font-semibold text-gray-800">{item.job_title || 'Untitled role'}</div>
+                          <div className="text-xs text-gray-500">{item.company || 'Unknown company'}</div>
+                          <div className="mt-2 text-[11px] text-emerald-700">
+                            Top variant {item?.selected_candidate_index || '-'} scored {item?.selected_candidate_score ?? '-'} before revision
+                          </div>
+                          <div className="mt-1 text-[11px] text-emerald-900/80">
+                            Final score {finalScore} across ATS, grounding, and readability review
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => loadQueuedResumeIntoEditor(item)}
+                          className="shrink-0 rounded bg-emerald-600 px-3 py-1.5 text-xs text-white hover:bg-emerald-700"
+                        >
+                          Load Final
+                        </button>
+                      </div>
+                      <div className="mt-3 grid grid-cols-3 gap-2 text-[11px]">
+                        <div className="rounded border border-emerald-100 bg-emerald-50 px-2 py-1 text-emerald-800">
+                          ATS {reviewerScores?.ats ?? '-'}
+                        </div>
+                        <div className="rounded border border-emerald-100 bg-emerald-50 px-2 py-1 text-emerald-800">
+                          Ground {reviewerScores?.authenticity ?? '-'}
+                        </div>
+                        <div className="rounded border border-emerald-100 bg-emerald-50 px-2 py-1 text-emerald-800">
+                          Read {reviewerScores?.readability ?? '-'}
+                        </div>
+                      </div>
+                      {synthesisSummary && (
+                        <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-[11px] text-slate-700">
+                          <span className="font-semibold text-slate-800">Revision plan:</span> {synthesisSummary}
+                        </div>
+                      )}
+                      {appliedFeedback.length > 0 && (
+                        <div className="mt-3">
+                          <div className="text-[11px] font-semibold uppercase tracking-wide text-gray-600">Applied Feedback</div>
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {appliedFeedback.slice(0, 4).map((note, index) => (
+                              <span key={`${item.id}-feedback-${index}`} className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] text-emerald-900">
+                                {note}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {finalReview?.summary && (
+                        <div className="mt-3 text-[11px] text-gray-600">{finalReview.summary}</div>
+                      )}
+                      <details className="mt-3 text-[11px] text-gray-700">
+                        <summary className="cursor-pointer font-semibold text-gray-700">Pipeline Details</summary>
+                        <div className="mt-3 space-y-3">
+                          <div className="rounded border border-gray-200 bg-gray-50 p-2">
+                            <div className="font-semibold text-gray-800">Final Review</div>
+                            {(Array.isArray(finalReview?.top_concerns) ? finalReview.top_concerns : []).length > 0 ? (
+                              <div className="mt-2 space-y-1">
+                                {finalReview.top_concerns.slice(0, 3).map((concern, index) => (
+                                  <div key={`${item.id}-concern-${index}`}>{concern}</div>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="mt-2 text-gray-500">No major reviewer concerns remained in the final pass.</div>
+                            )}
+                          </div>
+                          <div className="rounded border border-gray-200 bg-gray-50 p-2">
+                            <div className="font-semibold text-gray-800">Variant Ranking</div>
+                            <div className="mt-2 space-y-2">
+                              {candidateSummaries.map((candidate) => (
+                                <div key={`${item.id}-candidate-${candidate.index}`} className="rounded border border-gray-200 bg-white p-2">
+                                  <div className="flex items-start justify-between gap-2">
+                                    <div>
+                                      <div className="font-semibold text-gray-800">{candidate.label || `Variant ${candidate.index}`}</div>
+                                      <div className="text-gray-500">{candidate.strategy || 'General strategy'}</div>
+                                    </div>
+                                    <div className="text-right">
+                                      <div className="font-semibold text-gray-800">{candidate.aggregate_score ?? '-'}</div>
+                                      <div className="text-gray-500">score</div>
+                                    </div>
+                                  </div>
+                                  {(Array.isArray(candidate?.top_concerns) ? candidate.top_concerns : []).length > 0 && (
+                                    <div className="mt-2 space-y-1 text-gray-600">
+                                      {candidate.top_concerns.slice(0, 2).map((concern, index) => (
+                                        <div key={`${item.id}-candidate-${candidate.index}-concern-${index}`}>{concern}</div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                          {historyLabel && (
+                            <div className="text-gray-500">Archived: {historyLabel}</div>
+                          )}
+                        </div>
+                      </details>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </div>
+          <div className="rounded-lg border border-rose-200 bg-rose-50/60 p-3">
+            <div className="text-xs font-semibold uppercase tracking-wide text-rose-800">Failed</div>
+            <div className="mt-3 space-y-2 max-h-56 overflow-auto">
+              {failedCookQueueItems.length === 0 ? (
+                <div className="text-xs text-rose-900/70">No failed jobs.</div>
+              ) : (
+                failedCookQueueItems.map((item) => (
+                  <div key={item.id} className="rounded-lg border border-rose-200 bg-white p-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <div className="text-sm font-semibold text-gray-800">{item.job_title || 'Untitled role'}</div>
+                        <div className="text-xs text-gray-500">{item.company || 'Unknown company'}</div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await retryCookQueueItems({ id: item.id });
+                            setLoadNotice('Retried failed pipeline');
+                            setTimeout(() => setLoadNotice(null), 2000);
+                          } catch (e) {
+                            setCookQueueError(e?.message || 'Failed to retry failed pipeline.');
+                          }
+                        }}
+                        className="shrink-0 rounded border border-rose-200 bg-white px-3 py-1.5 text-xs text-rose-700 hover:bg-rose-50"
+                      >
+                        Retry
+                      </button>
+                    </div>
+                    <div className="mt-2 text-[11px] text-rose-700 capitalize">{item.pipeline_stage || 'error'}</div>
+                    <div className="mt-2 text-[11px] text-rose-700">{item.error || 'Cook failed'}</div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+  const loadQueuedResumeIntoEditor = async (item) => {
+    if (!item?.result_json || typeof item.result_json !== 'object') {
+      setCookQueueError('Selected queue item has no resume JSON.');
+      return;
+    }
+    setCookQueueError('');
+    const pretty = JSON.stringify(item.result_json, null, 2);
+    setJsonText(pretty);
+    setJsonError(null);
+    applyJsonToState(item.result_json);
+    setJobCompany(String(item.company || ''));
+    setJobTitle(String(item.job_title || ''));
+    setApplicationId(String(item.job_id || ''));
+    setApplicationLink(String(item.application_link || ''));
+    if (typeof item.description === 'string') setJobDesc(item.description);
+    if (typeof item.summary === 'string') setJdSkillsSummary(item.summary);
+    setLoadedJsonName(`${item.company || 'Queued'} ${item.job_title || 'resume'}`.trim());
+    try {
+      await createResumeSnapshot({
+        resumeJson: item.result_json,
+        source: 'loaded_pipeline_final',
+        company: item.company,
+        jobTitle: item.job_title,
+        applicationLink: item.application_link,
+        sourceRef: item.id || item.history_path || `${item.company || ''}|${item.job_title || ''}`,
+      });
+    } catch (e) {
+      console.warn('Failed to snapshot loaded pipeline final', e);
+    }
+    try {
+      await removeCookQueueItem(item.id);
+    } catch (e) {
+      setCookQueueError(e?.message || 'Loaded final result, but failed to remove it from Finished.');
+    }
+    setEditorSessionRestored(false);
+    setActiveView('editor');
+    compilePDF();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setLoadNotice('Loaded final into editor. Save PDF, then use Tracker to review or ask the application case.');
+    setTimeout(() => setLoadNotice(null), 2000);
   };
 
   // Removed daily target save-current slots feature
@@ -1340,6 +2164,11 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     }
     if (deleted.size > 0) {
       setApps(prev => (prev || []).filter(r => !deleted.has(r.file_path)));
+      setApplicationCases((prev) => {
+        const next = { ...prev };
+        deleted.forEach((filePath) => { delete next[filePath]; });
+        return next;
+      });
       setSelectedPaths(prev => {
         const next = new Set(prev);
         for (const k of deleted) next.delete(k);
@@ -1402,14 +2231,24 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'Delete failed');
       setApps(prev => (prev || []).filter(r => r.file_path !== row.file_path));
+      setApplicationCases((prev) => {
+        const next = { ...prev };
+        delete next[row.file_path];
+        return next;
+      });
     } catch (e) {
       alert('Failed to delete. Is backend running?');
     }
   };
 
   const startEditRemarks = (row) => {
-    setExpandedRowPath(prev => (prev === row.file_path ? null : row.file_path));
+    const nextPath = expandedRowPath === row.file_path ? null : row.file_path;
+    setExpandedRowPath(nextPath);
     setRemarksDraft(String(row.remarks || ''));
+    if (nextPath) {
+      loadApplicationCase(row, { silent: true });
+      setApplicationCaseQuestionDrafts((prev) => ({ ...prev, [row.file_path]: prev[row.file_path] || '' }));
+    }
   };
   const saveRemarks = async (row) => {
     try {
@@ -1421,13 +2260,21 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       const data = await res.json();
       if (!data.success) throw new Error(data.error || 'Update failed');
       setApps(prev => (prev || []).map(r => r.file_path === row.file_path ? { ...r, remarks: remarksDraft } : r));
+      setApplicationCases((prev) => {
+        const existing = prev[row.file_path];
+        if (!existing) return prev;
+        return { ...prev, [row.file_path]: { ...existing, remarks: remarksDraft } };
+      });
       setExpandedRowPath(null);
     } catch (e) {
       alert('Failed to save remarks. Is backend running?');
     }
   };
 
-  const applyJsonToState = (raw) => {
+  const applyJsonToState = (raw, options = {}) => {
+    const noticeText = Object.prototype.hasOwnProperty.call(options || {}, 'notice')
+      ? options.notice
+      : 'JSON loaded';
     const normalized = normalizeResumePayload(raw);
     const p = normalized.personal || {};
     if (p.name) setName(p.name);
@@ -1499,8 +2346,10 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     }));
     setDynamicEducation(normEdu);
 
-    setLoadNotice('JSON loaded');
-    setTimeout(() => setLoadNotice(null), 2000);
+    if (noticeText) {
+      setLoadNotice(String(noticeText));
+      setTimeout(() => setLoadNotice(null), 2000);
+    }
     // Always dynamic mode
     setUseDynamic(true);
   };
@@ -1511,6 +2360,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       const raw = jsonText.trim();
       if (!raw) {
         // Empty field: load default/base resume
+        setEditorSessionRestored(false);
         applyJsonToState(activeDefaultResumeJSON);
         setLoadedJsonName('Default Resume');
         // Compile immediately on Apply action
@@ -1518,6 +2368,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
         return;
       }
       const parsed = JSON.parse(raw);
+      setEditorSessionRestored(false);
       applyJsonToState(parsed);
       setLoadedJsonName('Pasted JSON');
       // Compile immediately on Apply action
@@ -1526,6 +2377,74 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       setJsonError('Invalid JSON: ' + (e?.message || 'Unable to parse'));
     }
   };
+
+  const currentResumeJSON = useMemo(
+    () => buildExportJSON(),
+    [
+      name,
+      email,
+      phone,
+      location,
+      linkedin,
+      github,
+      applicationLink,
+      applicationId,
+      jobCompany,
+      jobTitle,
+      useDynamic,
+      dynamicExperiences,
+      dynamicEducation,
+      dynamicProjects,
+      dynamicSkills,
+      dgraphBullets,
+      tcsBullets,
+      project1Title,
+      project1Bullets,
+      project2Title,
+      project2Bullets,
+      languages,
+      aiml,
+      cloud,
+      systems,
+      monitoring,
+      sectionOrder,
+    ]
+  );
+
+  const currentResumeJSONText = useMemo(
+    () => JSON.stringify(currentResumeJSON, null, 2),
+    [currentResumeJSON]
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const payload = {
+        saved_at: new Date().toISOString(),
+        loaded_json_name: loadedJsonName || '',
+        resume_json: currentResumeJSON,
+        job_desc: jobDesc || '',
+        jd_skills_summary: jdSkillsSummary || '',
+        job_company: jobCompany || '',
+        job_title: jobTitle || '',
+        application_id: applicationId || '',
+        application_link: applicationLink || '',
+        active_view: activeView || 'editor',
+      };
+      writeLocalStorage(STORAGE_KEYS.editorSession, JSON.stringify(payload));
+      setEditorSessionSavedAt(payload.saved_at);
+    }, 500);
+    return () => clearTimeout(timer);
+  }, [
+    currentResumeJSONText,
+    loadedJsonName,
+    jobDesc,
+    jdSkillsSummary,
+    jobCompany,
+    jobTitle,
+    applicationId,
+    applicationLink,
+    activeView,
+  ]);
 
   const latexCode = useMemo(() => {
     const escapePercents = (s) => s.replace(/(^|[^\\])%/g, '$1\\\%');
@@ -1574,15 +2493,15 @@ ${texEscape(e.role)} ${e.location ? `\\hfill ${texEscape(e.location)}` : ''}
 ${formatBullets(e.bullets, true)}
 \\end{itemize}`
       )).join(`\n\n\\vspace{${sectionSpacing}em}\n`)
-      : `\\noindent \\large \\textbf{Dgraph Labs}\\normalsize \\hfill \\textbf{Sep, 2022 -- Jul, 2024}\\\\
-Software Engineer \\hfill Palo Alto, CA
+      : `\\noindent \\large \\textbf{Acme Technologies}\\normalsize \\hfill \\textbf{Jan, 2023 -- Present}\\\\
+Software Engineer \\hfill San Francisco, CA
 \\begin{itemize}${itemizeOptions}
 ${formatBullets(dgraphBullets)}
 \\end{itemize}
 
 \\vspace{${sectionSpacing}em}
-\\noindent \\large \\textbf{Tata Consultancy Services}\\normalsize \\hfill \\textbf{Jul, 2021 -- Aug, 2022}\\\\
-System Engineer \\hfill Pune, India
+\\noindent \\large \\textbf{Northwind Solutions}\\normalsize \\hfill \\textbf{Jun, 2021 -- Dec, 2022}\\\\
+Software Engineer \\hfill Austin, TX
 \\begin{itemize}${itemizeOptions}
 ${formatBullets(tcsBullets)}
 \\end{itemize}`;
@@ -1596,9 +2515,9 @@ ${formatBullets(tcsBullets)}
             : '';
           return [header, degreeLine, coursework].filter(Boolean).join('\n');
         }).join(`\n\n\\vspace{${sectionSpacing}em}\n`)
-      : `\\textbf{University at Buffalo} \\hfill \\textbf{Aug, 2024 -- Dec, 2025}\\\\
-\\textbf{Master of Science in Computer Science (AI/ML); GPA: 3.92/4.00} \\hfill Buffalo, NY\\\\
-Relevant Coursework: Machine Learning, Cloud Computing, Distributed Systems, Data Intensive Computing, Operating Systems, Computer Security, Software Engineering`;
+      : `\\textbf{State University} \\hfill \\textbf{Sep, 2017 -- May, 2021}\\\\
+\\textbf{Bachelor of Science in Computer Science; GPA: 3.80/4.00} \\hfill Boston, MA\\\\
+Relevant Coursework: Data Structures, Algorithms, Database Systems, Distributed Systems, Operating Systems, Software Engineering`;
 
     const projectsLatex = (useDynamic && dynamicProjects.length)
       ? dynamicProjects.map((p) => (
@@ -1620,11 +2539,12 @@ ${formatBullets(project2Bullets)}
 
     // Dynamic skills rendering
     const skillsEntries = Object.entries(dynamicSkills || {}).filter(([k, v]) => String(v || '').trim());
+    const formatSkillText = (value) => applyMarkdownBold(String(value || ''), true);
     const skillsLatex = skillsEntries.length
       ? skillsEntries
-          .map(([k, v], i) => `\\noindent \\textbf{${texEscape(k)}:} ${texEscape(v)}${i < skillsEntries.length - 1 ? '\\\\' : ''}`)
+          .map(([k, v], i) => `\\noindent \\textbf{${texEscape(k)}:} ${formatSkillText(v)}${i < skillsEntries.length - 1 ? '\\\\' : ''}`)
           .join('\n')
-      : `\\noindent \\textbf{Languages:} ${languages}\\\\\n\\noindent \\textbf{AI/ML:} ${aiml}\\\\\n\\noindent \\textbf{Cloud/Infrastructure:} ${cloud}\\\\\n\\noindent \\textbf{Systems:} ${systems}\\\\\n\\noindent \\textbf{Monitoring/Security:} ${monitoring}`;
+      : `\\noindent \\textbf{Languages:} ${formatSkillText(languages)}\\\\\n\\noindent \\textbf{AI/ML:} ${formatSkillText(aiml)}\\\\\n\\noindent \\textbf{Cloud/Infrastructure:} ${formatSkillText(cloud)}\\\\\n\\noindent \\textbf{Systems:} ${formatSkillText(systems)}\\\\\n\\noindent \\textbf{Monitoring/Security:} ${formatSkillText(monitoring)}`;
 
     const sectionsByKey = {
       experience: `\\noindent \\textbf{PROFESSIONAL EXPERIENCE} \\vspace{${sectionSpacing}em}\\\\
@@ -1685,7 +2605,7 @@ ${sectionsLatex}
       nameSize, sectionSpacing, bulletSpacing, sectionOrder]);
 
   // Build JSON export from current state
-  const buildExportJSON = () => {
+  function buildExportJSON() {
     const placeholders = {
       company: 'COMPANY_NAME_HERE',
       job_title: 'JOB_TITLE_HERE',
@@ -1717,19 +2637,19 @@ ${sectionsLatex}
         }))
       : [
           {
-            company: 'Dgraph Labs',
+            company: 'Acme Technologies',
             role: 'Software Engineer',
-            location: 'Palo Alto, CA',
-            start: 'Sep, 2022',
-            end: 'Jul, 2024',
+            location: 'San Francisco, CA',
+            start: 'Jan, 2023',
+            end: 'Present',
             bullets: toArray(dgraphBullets),
           },
           {
-            company: 'Tata Consultancy Services',
-            role: 'System Engineer',
-            location: 'Pune, India',
-            start: 'Jul, 2021',
-            end: 'Aug, 2022',
+            company: 'Northwind Solutions',
+            role: 'Software Engineer',
+            location: 'Austin, TX',
+            start: 'Jun, 2021',
+            end: 'Dec, 2022',
             bullets: toArray(tcsBullets),
           },
         ];
@@ -1748,19 +2668,18 @@ ${sectionsLatex}
         }))
       : [
           {
-            institution: 'University at Buffalo',
-            degree: 'Master of Science in Computer Science (AI/ML)',
-            gpa: '3.92/4.00',
-            location: 'Buffalo, NY',
-            start: 'Aug, 2024',
-            end: 'Dec, 2025',
+            institution: 'State University',
+            degree: 'Bachelor of Science in Computer Science',
+            gpa: '3.80/4.00',
+            location: 'Boston, MA',
+            start: 'Sep, 2017',
+            end: 'May, 2021',
             coursework: [
-              'Machine Learning',
-              'Cloud Computing',
+              'Data Structures',
+              'Algorithms',
+              'Database Systems',
               'Distributed Systems',
-              'Data Intensive Computing',
               'Operating Systems',
-              'Computer Security',
               'Software Engineering',
             ],
           },
@@ -1803,40 +2722,7 @@ ${sectionsLatex}
       out[k] = sectionData[k];
     });
     return out;
-  };
-
-  const currentResumeJSON = useMemo(
-    () => buildExportJSON(),
-    [
-      name,
-      email,
-      phone,
-      location,
-      linkedin,
-      github,
-      applicationLink,
-      applicationId,
-      jobCompany,
-      jobTitle,
-      useDynamic,
-      dynamicExperiences,
-      dynamicEducation,
-      dynamicProjects,
-      dynamicSkills,
-      dgraphBullets,
-      tcsBullets,
-      project1Title,
-      project1Bullets,
-      project2Title,
-      project2Bullets,
-      languages,
-      aiml,
-      cloud,
-      systems,
-      monitoring,
-      sectionOrder,
-    ]
-  );
+  }
 
   const copyJSON = async () => {
     const text = JSON.stringify(currentResumeJSON, null, 2);
@@ -1849,10 +2735,56 @@ ${sectionsLatex}
     }
   };
 
-  const currentResumeJSONText = useMemo(
-    () => JSON.stringify(currentResumeJSON, null, 2),
-    [currentResumeJSON]
-  );
+  const loadSkillMap = async ({ silent = false } = {}) => {
+    if (!silent) setSkillMapLoading(true);
+    setSkillMapError('');
+    try {
+      const res = await fetch(`${API_BASE_URL}/skill_map`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ resume_json: currentResumeJSON }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || `Failed to load skill map (${res.status})`);
+      }
+      setSkillMapData(data);
+      return data;
+    } catch (e) {
+      setSkillMapError(e?.message || 'Failed to load skill map');
+      return null;
+    } finally {
+      if (!silent) setSkillMapLoading(false);
+    }
+  };
+
+  const createResumeSnapshot = async ({
+    resumeJson,
+    source,
+    company,
+    jobTitle,
+    applicationLink,
+    sourceRef,
+  }) => {
+    if (!resumeJson || typeof resumeJson !== 'object') return null;
+    const res = await fetch(`${API_BASE_URL}/resume_snapshot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        resume_json: resumeJson,
+        source: String(source || '').trim(),
+        company: String(company || '').trim(),
+        job_title: String(jobTitle || '').trim(),
+        application_link: String(applicationLink || '').trim(),
+        source_ref: String(sourceRef || '').trim(),
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok || !data?.success) {
+      throw new Error(data?.error || `Resume snapshot failed (${res.status})`);
+    }
+    return data;
+  };
 
   // Default/base resume JSON (immutable constants)
   const DEFAULT_RESUME_JSON = useMemo(() => {
@@ -1866,84 +2798,83 @@ ${sectionsLatex}
       application_id: 'APPLICATION_ID_HERE',
       application_link: 'JOB_POSTING_URL_HERE',
       personal: {
-        name: 'Manas Ajay Peshwe',
-        email: 'manaspeshwe@gmail.com',
-        phone: '+1 (510) 377-4680',
-        location: 'Buffalo, NY',
-        linkedin: 'https://www.linkedin.com/in/manas-peshwe/',
-        github: 'https://github.com/mpeshwe/'
+        name: 'John Doe',
+        email: 'john.doe@example.com',
+        phone: '+1 (555) 123-4567',
+        location: 'San Francisco, CA',
+        linkedin: 'https://www.linkedin.com/in/johndoe/',
+        github: 'https://github.com/johndoe/'
       },
       experience: [
         {
-          company: 'Dgraph Labs',
+          company: 'Acme Technologies',
           role: 'Software Engineer',
-          location: 'Palo Alto, CA',
-          start: 'Sep, 2022',
-          end: 'Jul, 2024',
-          bullets: toArray(`Developed a domain-specific RAG chatbot, enhancing conversational AI quality and improving customer support outcomes based on internal evaluations.
-Optimized RAG workflows with OCR, PII masking, vector indexing, and LangChain-based orchestration, improving response times and retrieval accuracy.
-Created and deployed models across AWS environments; built APIs to streamline data ingestion and integrate with Large Language Model (LLM) pipelines.
-Implemented comprehensive testing frameworks for AI model validation, achieving 50% reduction in production bugs and ensuring reliable model performance across diverse datasets.
-Built monitoring and alerting systems using Prometheus and Grafana, proactively identifying system bottlenecks and reducing downtime by 30%.`)
+          location: 'San Francisco, CA',
+          start: 'Jan, 2023',
+          end: 'Present',
+          bullets: toArray(`Built backend services in Python and Node.js to support customer-facing workflows across web and API products.
+Designed REST APIs and PostgreSQL schemas, reducing average request latency by 35 percent.
+Implemented CI/CD pipelines with GitHub Actions and Docker, improving deployment reliability and release speed.
+Added observability with structured logging, metrics, and alerts to reduce incident response time.
+Partnered with product and design teams to ship roadmap features from planning through production.`)
         },
         {
-          company: 'Tata Consultancy Services',
-          role: 'System Engineer',
-          location: 'Pune, India',
-          start: 'Jul, 2021',
-          end: 'Aug, 2022',
-          bullets: toArray(`Built high-performance platforms on AWS (Lambda, SageMaker, DynamoDB), delivering scalable and reliable infrastructure for enterprise financial analytics.
-Developed ML models with MLOps CI/CD pipelines, cutting training and deployment times by 30% across 15+ workflows.
-Automated document processing with AWS Textract/Comprehend, reducing manual workload by 80% and accelerating compliance reporting.
-Designed and implemented secure data pipelines with encryption and access controls, ensuring compliance with financial industry regulations and handling 50,000+ sensitive transactions daily.
-Maintained comprehensive documentation and conducted knowledge transfer sessions, enabling seamless project handoffs and reducing onboarding time by 15 days.`)
+          company: 'Northwind Solutions',
+          role: 'Software Engineer',
+          location: 'Austin, TX',
+          start: 'Jun, 2021',
+          end: 'Dec, 2022',
+          bullets: toArray(`Developed internal tools with React and Flask that automated reporting workflows for operations teams.
+Migrated legacy batch jobs to event-driven services, improving throughput and data freshness.
+Built ETL pipelines and validation checks for analytics datasets used in weekly business reviews.
+Wrote unit and integration tests, improving service reliability and reducing production regressions.
+Collaborated with stakeholders to translate business requirements into scoped technical deliverables.`)
         }
       ],
       education: [
         {
-          institution: 'University at Buffalo',
-          degree: 'Master of Science in Computer Science (AI/ML)',
-          gpa: '3.92/4.00',
-          location: 'Buffalo, NY',
-          start: 'Aug, 2024',
-          end: 'Dec, 2025',
+          institution: 'State University',
+          degree: 'Bachelor of Science in Computer Science',
+          gpa: '3.80/4.00',
+          location: 'Boston, MA',
+          start: 'Sep, 2017',
+          end: 'May, 2021',
           coursework: [
-            'Machine Learning',
-            'Cloud Computing',
+            'Data Structures',
+            'Algorithms',
+            'Database Systems',
             'Distributed Systems',
-            'Data Intensive Computing',
             'Operating Systems',
-            'Computer Security',
             'Software Engineering'
           ]
         }
       ],
       projects: [
         {
-          title: 'Multi-Model Training System with GRPO & Multi-View Fine-Tuning',
+          title: 'TaskFlow: Collaborative Project Management Platform',
           start: '',
           end: '',
-          bullets: toArray(`Built a distributed training system combining a 1.5B student, 7B reward model, and 14B meta-teacher, deployed on dual A100 GPUs with SGLang infrastructure.
-Implemented Group Relative Policy Optimization (GRPO) with an adaptive feedback loop, yielding a 20% relative lift on GSM8K (exact-match, pass@1) compared to a baseline fine-tune.
-Engineered context engineering with 4-level adaptive scaffolding (Heavy, Medium, Light, Minimal), dynamically adjusting teaching intensity and achieving 50% reduction in training failures.
-Built a robust response normalization pipeline handling varied formats (JSON, Markdown, prose) and converting to PRM-compatible step-separated format, resolving model compatibility issues across 30,000+ training samples.`)
+          bullets: toArray(`Built a full-stack project management app using React, Node.js, and PostgreSQL with role-based access controls.
+Implemented Kanban-style workflows, task comments, and activity history to improve team collaboration.
+Added real-time updates with WebSockets and optimized API queries to keep board interactions responsive.
+Deployed the application with Docker and CI/CD automation for repeatable releases across environments.`)
         },
         {
-          title: 'JouleTrace: Energy Measurement and Profiling Framework',
+          title: 'ShopSight: E-commerce Analytics Dashboard',
           start: '',
           end: '',
-          bullets: toArray(`Built JouleTrace, a microservice framework for reproducible energy and performance measurement of ML workloads, integrating Intel RAPL and PCM counters via a FastAPI interface for transparent reporting.
-Enhanced reproducibility through deterministic scheduling, CPU pinning, and baseline subtraction, yielding stable, variance-bounded power readings across repeated trials.
-Deployed asynchronous orchestration using Celery and Docker, enabling isolated experiment execution and automated large-batch profiling across heterogeneous nodes.
-Added introspection and telemetry modules for full-system observability (CPU states, topology, resource timelines), enabling scalable benchmarking of model training efficiency and energy consumption.`)
+          bullets: toArray(`Built an analytics dashboard using React and FastAPI to visualize sales, conversion, and retention metrics.
+Integrated data from transactional and marketing sources through scheduled ETL jobs and modelled aggregates.
+Designed chart components with drill-down filters to help teams identify trends by channel, region, and product.
+Implemented alerting for anomalous KPI movements and exported scheduled reports for stakeholders.`)
         }
       ],
       skills: {
-        Languages: 'Python, Go, Java, SQL, JavaScript',
-        'AI/ML': 'PyTorch, TensorFlow, Hugging Face, LLM Fine-tuning, NLP, RAG Systems, LangChain, SGLang, Multi-Model Training',
-        'Cloud/Infrastructure': 'AWS (SageMaker, Lambda, Bedrock, Textract, Comprehend), Docker, Kubernetes',
-        Systems: 'Distributed Computing, Consensus Algorithms, Fault Tolerance, Raft Protocol',
-        'Monitoring/Security': 'Prometheus, Grafana, Data Encryption, Access Controls'
+        Languages: 'Python, JavaScript, TypeScript, Java, SQL',
+        'AI/ML': 'Scikit-learn, TensorFlow, Data Analysis, Feature Engineering, Experiment Tracking',
+        'Cloud/Infrastructure': 'AWS (EC2, S3, RDS, Lambda), Docker, Kubernetes, GitHub Actions',
+        Systems: 'REST APIs, Distributed Systems, Caching, Message Queues',
+        'Monitoring/Security': 'Prometheus, Grafana, Structured Logging, Access Controls'
       }
     };
   }, []);
@@ -1999,13 +2930,19 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     setTimeout(() => setLoadNotice(null), 2000);
   };
 
+  const parseConfiguredDefaultResumeJson = () => {
+    const parsed = JSON.parse(String(defaultResumeJsonText || '').trim());
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('Default resume JSON must be a JSON object.');
+    }
+    return parsed;
+  };
+
   const loadConfiguredDefaultIntoEditor = () => {
     try {
-      const parsed = JSON.parse(String(defaultResumeJsonText || '').trim());
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        throw new Error('Default resume JSON must be a JSON object.');
-      }
+      const parsed = parseConfiguredDefaultResumeJson();
       setDefaultResumeJsonError('');
+      writeLocalStorage(STORAGE_KEYS.editorSession, null);
       applyJsonToState(parsed);
       setLoadedJsonName('Default Resume');
       setActiveView('editor');
@@ -2014,22 +2951,125 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       setDefaultResumeJsonError(`Invalid JSON: ${e?.message || 'Unable to parse'}`);
     }
   };
+  const startFreshEditorSession = async () => {
+    const confirmed = window.confirm(
+      'Start fresh? This resets the editor, clears JD Prompt List, and wipes the full cook queue.'
+    );
+    if (!confirmed) return;
+    try {
+      const parsed = parseConfiguredDefaultResumeJson();
+      setDefaultResumeJsonError('');
+      setEditorSessionRestored(false);
+      applyJsonToState(parsed);
+      setLoadedJsonName('Default Resume');
+      setActiveView('editor');
+      setApplicationLink('');
+      setApplicationId('');
+      setJobCompany('');
+      setJobTitle('');
+      setJobDesc('');
+      setJdSkillsSummary('');
+      setJdSaveStatus(null);
+      setJdSavePath('');
+      setJdSkillsStatus(null);
+      setCookError(null);
+      setCookQueueError('');
+      setJsonText('');
+      setJsonError(null);
+      setEditorSessionRestored(false);
+      setPromptCopied(false);
+      setSelectedBullets(new Set());
+      setIsEditingLatex(false);
+      setCustomLatex('');
+      setOverrideLatex(null);
+      promptJobsRunIdRef.current += 1;
+      setPromptJobsAnalyzing(false);
+      setPromptJobs([]);
+      setPromptJobsSeen([]);
+      setPromptJobsFileName('');
+      setPromptJobsError('');
+      setPromptJobsProgress({ done: 0, total: 0 });
+      setSelectedPromptJobs(new Set());
+      const savedPromptState = await savePromptJobsState(
+        { file_name: '', jobs: [], seen: [] },
+        { applyServerState: true, silent: true }
+      );
+      let queueCleared = false;
+      try {
+        const res = await fetch(`${API_BASE_URL}/cook_queue/clear`, { method: 'POST' });
+        let data = null;
+        try {
+          data = await res.json();
+        } catch (err) {
+          data = null;
+        }
+        if (!res.ok || !data?.success) {
+          throw new Error(data?.error || `Failed to clear cook queue (status ${res.status}).`);
+        }
+        setCookQueueItems(Array.isArray(data.items) ? data.items : []);
+        setCookQueueCounts({
+          queued: Number(data?.counts?.queued || 0),
+          processing: Number(data?.counts?.processing || 0),
+          ready: Number(data?.counts?.ready || 0),
+          error: Number(data?.counts?.error || 0),
+        });
+        queueCleared = true;
+      } catch (err) {
+        setCookQueueItems([]);
+        setCookQueueCounts({ queued: 0, processing: 0, ready: 0, error: 0 });
+        setCookQueueError(err?.message || 'Failed to clear cook queue.');
+      }
+      compilePDF();
+      const promptCleared = Boolean(savedPromptState);
+      if (promptCleared && queueCleared) setLoadNotice('Started fresh: prompt list and cook queue cleared');
+      else if (promptCleared) setLoadNotice('Started fresh. Prompt list cleared; cook queue clear failed on backend.');
+      else if (queueCleared) setLoadNotice('Started fresh. Cook queue cleared; prompt list clear failed on backend.');
+      else setLoadNotice('Started fresh locally. Backend clear operations failed.');
+      setTimeout(() => setLoadNotice(null), 2000);
+    } catch (e) {
+      setDefaultResumeJsonError(`Invalid JSON: ${e?.message || 'Unable to parse'}`);
+      setLoadNotice('Unable to start fresh. Fix Default Resume JSON in Settings.');
+      setTimeout(() => setLoadNotice(null), 2500);
+    }
+  };
 
   // Prompt Builder: use currently loaded/edited resume JSON as base.
   const baseResumeJSONText = useMemo(() => currentResumeJSONText, [currentResumeJSONText]);
 
-  const buildPromptWithExtras = (jdInput, skillsSummaryInput) => {
+  const buildPromptWithExtras = (jdInput, skillsSummaryInput, resumeJsonOverride = null) => {
     const jdText = String(jdInput || '').trim();
     const skillsText = String(skillsSummaryInput || '').trim();
+    const resumeJsonBase = (resumeJsonOverride && typeof resumeJsonOverride === 'object' && !Array.isArray(resumeJsonOverride))
+      ? resumeJsonOverride
+      : currentResumeJSON;
+    const resolvedApplicationLink = resolveApplicationLinkValue(
+      resumeJsonBase?.application_link || applicationLink,
+      jdText
+    );
+    const effectiveResumeJson = mergeResumeJsonMetadata(resumeJsonBase, {
+      company: resumeJsonBase?.company || jobCompany,
+      job_title: resumeJsonBase?.job_title || jobTitle,
+      application_id: resumeJsonBase?.application_id || applicationId,
+      application_link: resolvedApplicationLink,
+    });
+    const staticMetadata = {
+      company: normalizeStaticMetadataValue(effectiveResumeJson?.company || jobCompany),
+      job_title: normalizeStaticMetadataValue(effectiveResumeJson?.job_title || jobTitle),
+      application_id: normalizeStaticMetadataValue(effectiveResumeJson?.application_id || applicationId),
+      application_link: resolvedApplicationLink,
+    };
+    const effectiveBaseResumeJSONText = JSON.stringify(effectiveResumeJson, null, 2);
+    const staticMetadataBlock = buildStaticPromptMetadataBlock(staticMetadata);
     let promptText = '';
     try {
       promptText = String(promptTemplate || '')
         .replaceAll('{JD}', jdText || '[PASTE JOB DESCRIPTION HERE]')
-        .replaceAll('{RESUME_JSON}', baseResumeJSONText);
+        .replaceAll('{RESUME_JSON}', effectiveBaseResumeJSONText);
     } catch {
-      promptText = `${promptTemplate}\n\nJob Description:\n${jdText || '[PASTE JOB DESCRIPTION HERE]'}\n\nBase Resume JSON:\n${baseResumeJSONText}`;
+      promptText = `${promptTemplate}\n\nJob Description:\n${jdText || '[PASTE JOB DESCRIPTION HERE]'}\n\nBase Resume JSON:\n${effectiveBaseResumeJSONText}`;
     }
     const normalizedPrompt = String(promptText || '').trim();
+    const shouldAppendStaticMetadata = Boolean(staticMetadataBlock) && !normalizedPrompt.includes(staticMetadataBlock);
     const additions = [];
     if (jdText && !normalizedPrompt.includes(jdText)) {
       const hasJDLabel = /job description/i.test(normalizedPrompt);
@@ -2039,13 +3079,16 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       const hasSkillsLabel = /required skills summary|skills summary/i.test(normalizedPrompt);
       additions.push(`${hasSkillsLabel ? '' : 'Required Skills Summary:\n'}${skillsText}`);
     }
-    if (baseResumeJSONText && !normalizedPrompt.includes(baseResumeJSONText)) {
+    if (effectiveBaseResumeJSONText && !normalizedPrompt.includes(effectiveBaseResumeJSONText)) {
       const hasBaseLabel = /base resume json/i.test(normalizedPrompt);
-      additions.push(`${hasBaseLabel ? '' : 'Base Resume JSON:\n'}${baseResumeJSONText}`);
+      additions.push(`${hasBaseLabel ? '' : 'Base Resume JSON:\n'}${effectiveBaseResumeJSONText}`);
     }
-    if (!additions.length) return normalizedPrompt;
+    if (!additions.length) {
+      return `${normalizedPrompt}${shouldAppendStaticMetadata ? `${normalizedPrompt ? '\n\n' : ''}${staticMetadataBlock}` : ''}`;
+    }
     const prefix = normalizedPrompt ? `${normalizedPrompt}\n\n` : '';
-    return `${prefix}${additions.join('\n\n')}`;
+    const body = `${prefix}${additions.join('\n\n')}`;
+    return `${body}${shouldAppendStaticMetadata ? `\n\n${staticMetadataBlock}` : ''}`;
   };
   const promptForCopy = useMemo(
     () => buildPromptWithExtras(jobDesc, jdSkillsSummary),
@@ -2054,6 +3097,13 @@ Added introspection and telemetry modules for full-system observability (CPU sta
 
   const cookResumeFromPrompt = async () => {
     const promptText = String(promptForCopy || '').trim();
+    const resolvedApplicationLink = resolveApplicationLinkValue(applicationLink, jobDesc);
+    const resolvedBaseResumeJson = mergeResumeJsonMetadata(currentResumeJSON, {
+      company: jobCompany,
+      job_title: jobTitle,
+      application_id: applicationId,
+      application_link: resolvedApplicationLink,
+    });
     if (!promptText) {
       setLoadNotice('Prompt is empty');
       setTimeout(() => setLoadNotice(null), 2000);
@@ -2063,28 +3113,37 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     setIsCooking(true);
     setCookError(null);
     try {
-      const res = await fetch(`${API_BASE_URL}/resume/cook`, {
+      const res = await fetch(`${API_BASE_URL}/cook_queue/enqueue`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: promptText }),
+        body: JSON.stringify({
+          items: [{
+            company: jobCompany,
+            job_title: jobTitle,
+            job_id: applicationId,
+            application_link: resolvedApplicationLink,
+            description: jobDesc,
+            summary: jdSkillsSummary,
+            prompt: promptText,
+            base_resume_json: resolvedBaseResumeJson,
+          }],
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data?.success) {
-        throw new Error(data?.error || `Cook failed (${res.status})`);
+        throw new Error(data?.error || `Cook queue failed (${res.status})`);
       }
-      if (!data?.json || typeof data.json !== 'object') {
-        throw new Error('No resume JSON returned');
-      }
-      applyJsonToState(data.json);
-      setJsonText(JSON.stringify(data.json, null, 2));
-      setJsonError(null);
-      setLoadedJsonName('Cooked from prompt');
-      setActiveView('editor');
-      setLoadNotice('Resume generated from prompt');
+      setCookQueueItems(Array.isArray(data.items) ? data.items : []);
+      setCookQueueCounts({
+        queued: Number(data?.counts?.queued || 0),
+        processing: Number(data?.counts?.processing || 0),
+        ready: Number(data?.counts?.ready || 0),
+        error: Number(data?.counts?.error || 0),
+      });
+      setLoadNotice('Pipeline queued');
       setTimeout(() => setLoadNotice(null), 2000);
-      compilePDF();
     } catch (e) {
-      const msg = e?.message || 'Cook failed';
+      const msg = e?.message || 'Cook queue failed';
       setCookError(msg);
       setLoadNotice(msg);
       setTimeout(() => setLoadNotice(null), 2500);
@@ -2095,6 +3154,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
 
   const saveJobDescription = async (text, source = 'manual') => {
     const jdText = String(text || '').trim();
+    const resolvedApplicationLink = resolveApplicationLinkValue(applicationLink, jdText);
     if (!jdText) {
       setLoadNotice('Job description is empty');
       setTimeout(() => setLoadNotice(null), 2000);
@@ -2109,7 +3169,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
           job_description: jdText,
           company: jobCompany,
           job_title: jobTitle,
-          application_link: applicationLink,
+          application_link: resolvedApplicationLink,
           source,
         }),
       });
@@ -2176,6 +3236,10 @@ Added introspection and telemetry modules for full-system observability (CPU sta
   const handleJobDescChange = (e) => {
     const nextValue = e.target.value;
     setJobDesc(nextValue);
+    const extractedApplicationLink = extractFirstUrlFromText(nextValue);
+    if (extractedApplicationLink && extractedApplicationLink !== String(applicationLink || '').trim()) {
+      setApplicationLink(extractedApplicationLink);
+    }
     if (jdAnalyzePendingRef.current) {
       jdAnalyzePendingRef.current = false;
       summarizeJobDescription(nextValue, 'paste');
@@ -2207,6 +3271,75 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     }
   };
 
+  const loadContextEngineStatus = async ({ silent = false } = {}) => {
+    if (contextEngineLoading) return;
+    if (!silent) setContextEngineError('');
+    setContextEngineLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/context_engine/status`);
+      const data = await res.json();
+      if (!res.ok || !data?.success || !data?.status) {
+        throw new Error(data?.error || `Failed to load context engine status (${res.status})`);
+      }
+      setContextEngineStatus(data.status);
+      setContextEngineError('');
+    } catch (e) {
+      const message = e?.message || 'Failed to load context engine status';
+      setContextEngineError(message);
+      if (!silent) setSettingsError(message);
+    } finally {
+      setContextEngineLoading(false);
+    }
+  };
+
+  const loadBrokerStatus = async ({ silent = false } = {}) => {
+    if (brokerLoading) return;
+    if (!silent) setBrokerError('');
+    setBrokerLoading(true);
+    try {
+      const res = await fetch(`${API_BASE_URL}/pipeline_broker/status`);
+      const data = await res.json();
+      if (!res.ok || !data?.success || !data?.status) {
+        throw new Error(data?.error || `Failed to load pipeline broker status (${res.status})`);
+      }
+      setBrokerStatus(data.status);
+      setBrokerError('');
+    } catch (e) {
+      const message = e?.message || 'Failed to load pipeline broker status';
+      setBrokerError(message);
+      if (!silent) setSettingsError(message);
+    } finally {
+      setBrokerLoading(false);
+    }
+  };
+
+  const rebuildContextEngine = async ({ full = true } = {}) => {
+    if (contextEngineRebuilding) return;
+    setContextEngineRebuilding(true);
+    setContextEngineError('');
+    setSettingsError('');
+    setSettingsNotice('');
+    try {
+      const res = await fetch(`${API_BASE_URL}/context_engine/rebuild`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ full }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success || !data?.status) {
+        throw new Error(data?.error || `Failed to rebuild context engine (${res.status})`);
+      }
+      setContextEngineStatus(data.status);
+      setSettingsNotice(`Context index rebuilt (${data.status?.documents ?? 0} documents)`);
+    } catch (e) {
+      const message = e?.message || 'Failed to rebuild context engine';
+      setContextEngineError(message);
+      setSettingsError(message);
+    } finally {
+      setContextEngineRebuilding(false);
+    }
+  };
+
   const saveBackendSettings = async () => {
     if (settingsSaving) return;
     setSettingsSaving(true);
@@ -2216,6 +3349,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       const payload = {
         TAILORED_DIR: String(backendSettings.TAILORED_DIR || '').trim(),
         CURRENT_DIR: String(backendSettings.CURRENT_DIR || '').trim(),
+        CURRENT_RESUME_FILE_NAME: String(backendSettings.CURRENT_RESUME_FILE_NAME || '').trim(),
         JOB_DESC_PATH: String(backendSettings.JOB_DESC_PATH || '').trim(),
         SHEETS_CREDENTIALS_PATH: String(backendSettings.SHEETS_CREDENTIALS_PATH || '').trim(),
         GOOGLE_SHEETS_SPREADSHEET_ID: String(backendSettings.GOOGLE_SHEETS_SPREADSHEET_ID || '').trim(),
@@ -2223,7 +3357,17 @@ Added introspection and telemetry modules for full-system observability (CPU sta
         GOOGLE_SHEETS_PENDING_TAB: String(backendSettings.GOOGLE_SHEETS_PENDING_TAB || '').trim(),
         GOOGLE_SHEETS_APPLIED_TAB: String(backendSettings.GOOGLE_SHEETS_APPLIED_TAB || '').trim(),
         OPENAI_MODEL: String(backendSettings.OPENAI_MODEL || '').trim(),
+        OPENAI_WRITER_MODEL: String(backendSettings.OPENAI_WRITER_MODEL || '').trim(),
+        OPENAI_REVIEW_MODEL: String(backendSettings.OPENAI_REVIEW_MODEL || '').trim(),
+        OPENAI_EMBEDDING_MODEL: String(backendSettings.OPENAI_EMBEDDING_MODEL || '').trim(),
+        OPENAI_EMBEDDING_API_URL: String(backendSettings.OPENAI_EMBEDDING_API_URL || '').trim(),
         OPENAI_API_URL: String(backendSettings.OPENAI_API_URL || '').trim(),
+        RESUME_VARIANT_COUNT: String(backendSettings.RESUME_VARIANT_COUNT || '').trim(),
+        CONTEXT_ENGINE_TOP_K: String(backendSettings.CONTEXT_ENGINE_TOP_K || '').trim(),
+        PIPELINE_EXECUTION_MODE: String(backendSettings.PIPELINE_EXECUTION_MODE || '').trim(),
+        PIPELINE_BROKER_URL: String(backendSettings.PIPELINE_BROKER_URL || '').trim(),
+        PIPELINE_MAX_PARALLEL_WRITERS: String(backendSettings.PIPELINE_MAX_PARALLEL_WRITERS || '').trim(),
+        PIPELINE_MAX_PARALLEL_REVIEWS: String(backendSettings.PIPELINE_MAX_PARALLEL_REVIEWS || '').trim(),
       };
       const keyTrimmed = String(openaiKeyInput || '').trim();
       if (clearOpenaiKey) payload.CLEAR_OPENAI_API_KEY = true;
@@ -2244,6 +3388,8 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       setSettingsNotice('Settings saved');
       setLoadNotice('Settings saved');
       setTimeout(() => setLoadNotice(null), 2000);
+      loadContextEngineStatus({ silent: true });
+      loadBrokerStatus({ silent: true });
     } catch (e) {
       setSettingsError(e?.message || 'Failed to save settings');
     } finally {
@@ -2254,6 +3400,58 @@ Added introspection and telemetry modules for full-system observability (CPU sta
   useEffect(() => {
     if (activeView !== 'settings') return;
     loadBackendSettings();
+    loadContextEngineStatus({ silent: true });
+    loadBrokerStatus({ silent: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView]);
+  useEffect(() => {
+    loadPromptJobsState();
+    loadCookQueue({ silent: true });
+    fetchApplications();
+    loadSkillMap({ silent: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
+    if (activeView !== 'prompter') return;
+    loadPromptJobsState({ silent: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView]);
+  useEffect(() => {
+    if (activeView !== 'skillmap') return undefined;
+    const timer = setTimeout(() => {
+      loadSkillMap({ silent: Boolean(skillMapData) });
+    }, 250);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView, currentResumeJSONText]);
+  useEffect(() => {
+    if (!promptJobsStateReadyRef.current) return undefined;
+    const timer = setTimeout(() => {
+      savePromptJobsState(null, { silent: true });
+    }, 400);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [promptJobs, promptJobsSeen, promptJobsFileName]);
+  const hasActiveCookQueueItems = useMemo(
+    () => cookQueueItems.some((item) => item.status === 'queued' || item.status === 'processing'),
+    [cookQueueItems]
+  );
+  useEffect(() => {
+    const shouldPoll = activeView === 'tracker' || activeView === 'prompter' || hasActiveCookQueueItems;
+    if (!shouldPoll) return undefined;
+    loadCookQueue({ silent: true });
+    const timer = setInterval(() => {
+      loadCookQueue({ silent: true });
+    }, 4000);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeView, hasActiveCookQueueItems]);
+  useEffect(() => {
+    if (activeView !== 'skillmap') return undefined;
+    const timer = setInterval(() => {
+      loadSkillMap({ silent: true });
+    }, 8000);
+    return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeView]);
 
@@ -2273,14 +3471,20 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       );
       const summary = String(rawSummary || '').trim();
       const description = String(item?.description || item?.job_description || '').trim();
-      const summaryStatus = summary ? 'done' : (description ? 'idle' : 'skipped');
+      const rawStatus = String(item?.summaryStatus || item?.summary_status || '').trim().toLowerCase();
+      const summaryStatus = summary
+        ? 'done'
+        : (description ? (rawStatus === 'loading' || rawStatus === 'error' ? rawStatus : 'idle') : 'skipped');
       return {
         key: String(item?.jobId || item?.id || index),
         jobId: String(item?.jobId || item?.id || ''),
         title: String(item?.title || item?.job_title || ''),
         company: String(item?.company || item?.company_name || ''),
         location: String(item?.location || ''),
-        url: String(item?.url || item?.jobLink || item?.application_link || ''),
+        url: resolveApplicationLinkValue(
+          String(item?.url || item?.jobLink || item?.application_link || ''),
+          description
+        ),
         description,
         summary,
         summaryStatus,
@@ -2291,8 +3495,8 @@ Added introspection and telemetry modules for full-system observability (CPU sta
 
   const analyzePromptJobs = async (jobsOverride = null) => {
     const list = Array.isArray(jobsOverride) ? jobsOverride : promptJobs;
-    if (!list.length) return;
-    if (promptJobsAnalyzing && !jobsOverride) return;
+    if (!list.length) return [];
+    if (promptJobsAnalyzing && !jobsOverride) return list;
     const runId = promptJobsRunIdRef.current + 1;
     promptJobsRunIdRef.current = runId;
     setPromptJobsAnalyzing(true);
@@ -2309,7 +3513,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
 
     let failures = 0;
     for (let i = 0; i < working.length; i += 1) {
-      if (promptJobsRunIdRef.current !== runId) return;
+      if (promptJobsRunIdRef.current !== runId) return working;
       const current = working[i];
       const jdText = String(current.description || '').trim();
       if (!jdText) {
@@ -2330,7 +3534,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       setPromptJobs([...working]);
       try {
         const summary = await requestJdSkillsSummary(jdText);
-        if (promptJobsRunIdRef.current !== runId) return;
+        if (promptJobsRunIdRef.current !== runId) return working;
         working[i] = { ...working[i], summary, summaryStatus: 'done' };
       } catch (e) {
         failures += 1;
@@ -2340,14 +3544,261 @@ Added introspection and telemetry modules for full-system observability (CPU sta
       doneCount += 1;
       setPromptJobsProgress({ done: doneCount, total });
     }
-    if (promptJobsRunIdRef.current !== runId) return;
+    if (promptJobsRunIdRef.current !== runId) return working;
     if (failures) {
       setPromptJobsError(`Summary failed for ${failures} job${failures === 1 ? '' : 's'}. Check backend and OPENAI_API_KEY.`);
     }
     setPromptJobsAnalyzing(false);
+    return working;
   };
 
-  const loadPromptJobsFromFile = (file) => {
+  const buildPromptJobDescriptionText = (job) => {
+    return String(job?.description || '').trim();
+  };
+
+  const enqueuePromptJobs = async (jobsToQueue, options = {}) => {
+    const list = Array.isArray(jobsToQueue) ? jobsToQueue.filter(Boolean) : [];
+    const {
+      noticeLabel = 'pipeline',
+      emptyError = 'No jobs were available to queue.',
+      sourceJobs = null,
+    } = options || {};
+    if (!list.length) {
+      setPromptJobsError(emptyError);
+      return null;
+    }
+    if (enqueueCooking || promptJobsAnalyzing) return;
+    setEnqueueCooking(true);
+    setPromptJobsError('');
+    try {
+      let working = Array.isArray(sourceJobs) && sourceJobs.length ? sourceJobs : promptJobs;
+      const needsAnalysis = working.some((job) => (
+        list.some((candidate) => candidate.key === job.key)
+        && String(job.description || '').trim()
+        && !(String(job.summary || '').trim() && job.summaryStatus === 'done')
+      ));
+      if (needsAnalysis) {
+        const analyzed = await analyzePromptJobs(working);
+        if (Array.isArray(analyzed) && analyzed.length) {
+          working = analyzed;
+        }
+      }
+      const requestedKeys = new Set(list.map((job) => job.key));
+      const selectedJobs = working.filter((job) => requestedKeys.has(job.key));
+      if (!selectedJobs.length) {
+        throw new Error(emptyError);
+      }
+      const queuedJobEntries = selectedJobs.map((job) => {
+        const mergedResumeJson = mergeResumeJsonMetadata(currentResumeJSON, {
+          company: job.company,
+          job_title: job.title,
+          application_id: job.jobId,
+          application_link: job.url,
+        });
+        const item = {
+          base_resume_json: mergedResumeJson,
+          job_key: job.key,
+          job_id: job.jobId,
+          company: job.company,
+          job_title: job.title,
+          application_link: job.url,
+          description: job.description,
+          summary: job.summary,
+          prompt: buildPromptWithExtras(
+            buildPromptJobDescriptionText(job),
+            String(job.summary || '').trim(),
+            mergedResumeJson
+          ),
+        };
+        return { job, item };
+      }).filter((entry) => String(entry?.item?.prompt || '').trim());
+      const items = queuedJobEntries.map((entry) => entry.item);
+      if (!items.length) {
+        throw new Error('No prompts could be built for the selected jobs.');
+      }
+      const queuedJobs = queuedJobEntries.map((entry) => entry.job);
+      const res = await fetch(`${API_BASE_URL}/cook_queue/enqueue`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ items }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || `Cook queue failed (${res.status})`);
+      }
+      const queuedKeys = new Set(queuedJobs.map((job) => job.key));
+      const nextJobs = working.filter((job) => !queuedKeys.has(job.key));
+      const nextSeen = mergePromptJobsSeen(promptJobsSeen, queuedJobs);
+      setPromptJobs(nextJobs);
+      setPromptJobsProgress(getPromptJobsProgress(nextJobs));
+      setPromptJobsSeen(nextSeen);
+      setSelectedPromptJobs(new Set());
+      savePromptJobsState(
+        { file_name: promptJobsFileName, jobs: nextJobs, seen: nextSeen },
+        { applyServerState: true, silent: true }
+      );
+      setLoadNotice(`Queued ${items.length} ${noticeLabel}${items.length === 1 ? '' : 's'}`);
+      setTimeout(() => setLoadNotice(null), 2500);
+      setCookQueueItems(Array.isArray(data.items) ? data.items : []);
+      setCookQueueCounts({
+        queued: Number(data?.counts?.queued || 0),
+        processing: Number(data?.counts?.processing || 0),
+        ready: Number(data?.counts?.ready || 0),
+        error: Number(data?.counts?.error || 0),
+      });
+      return data;
+    } catch (e) {
+      setPromptJobsError(e?.message || 'Failed to queue jobs.');
+      return null;
+    } finally {
+      setEnqueueCooking(false);
+    }
+  };
+
+  const enqueueSelectedPromptJobs = async () => {
+    const keySet = new Set(selectedPromptJobs);
+    if (!keySet.size) {
+      setPromptJobsError('Select at least one job to cook.');
+      return;
+    }
+    const selectedJobs = promptJobs.filter((job) => keySet.has(job.key));
+    return enqueuePromptJobs(selectedJobs, {
+      noticeLabel: 'pipeline',
+      emptyError: 'No selected jobs were available to queue.',
+      sourceJobs: promptJobs,
+    });
+  };
+
+  const enqueueAllPromptJobs = async (jobsOverride = null, { sourceLabel = 'job descriptions JSON' } = {}) => {
+    const list = Array.isArray(jobsOverride) ? jobsOverride : promptJobs;
+    return enqueuePromptJobs(list, {
+      noticeLabel: 'pipeline',
+      emptyError: `No jobs from the ${sourceLabel} were available to queue.`,
+      sourceJobs: list,
+    });
+  };
+
+  const enqueuePromptJobsSequentially = async (jobsToQueue, { sourceLabel = 'job descriptions JSON' } = {}) => {
+    const initialJobs = Array.isArray(jobsToQueue) ? jobsToQueue.filter(Boolean) : [];
+    if (!initialJobs.length) {
+      setPromptJobsError(`No jobs from the ${sourceLabel} were available to queue.`);
+      return null;
+    }
+    if (enqueueCooking || promptJobsAnalyzing) return null;
+    setEnqueueCooking(true);
+    setPromptJobsError('');
+    let working = [...initialJobs];
+    let seen = [...promptJobsSeen];
+    let lastQueueResponse = null;
+    let queuedCount = 0;
+    let failureCount = 0;
+    setPromptJobsProgress({ done: 0, total: initialJobs.length });
+    try {
+      for (let index = 0; index < initialJobs.length; index += 1) {
+        const current = working.find((job) => job.key === initialJobs[index].key);
+        if (!current) {
+          setPromptJobsProgress({ done: index + 1, total: initialJobs.length });
+          continue;
+        }
+
+        let job = { ...current };
+        const jdText = String(job.description || '').trim();
+        if (jdText && !(String(job.summary || '').trim() && job.summaryStatus === 'done')) {
+          working = working.map((item) => (item.key === job.key ? { ...item, summaryStatus: 'loading' } : item));
+          setPromptJobs([...working]);
+          try {
+            const summary = await requestJdSkillsSummary(jdText, 'prompt_json_auto_queue');
+            job = { ...job, summary, summaryStatus: 'done' };
+          } catch (e) {
+            job = { ...job, summaryStatus: 'error' };
+          }
+          working = working.map((item) => (item.key === job.key ? job : item));
+          setPromptJobs([...working]);
+        }
+
+        const mergedResumeJson = mergeResumeJsonMetadata(currentResumeJSON, {
+          company: job.company,
+          job_title: job.title,
+          application_id: job.jobId,
+          application_link: job.url,
+        });
+        const item = {
+          base_resume_json: mergedResumeJson,
+          job_key: job.key,
+          job_id: job.jobId,
+          company: job.company,
+          job_title: job.title,
+          application_link: job.url,
+          description: job.description,
+          summary: job.summary,
+          prompt: buildPromptWithExtras(
+            buildPromptJobDescriptionText(job),
+            String(job.summary || '').trim(),
+            mergedResumeJson
+          ),
+        };
+
+        if (!String(item.prompt || '').trim()) {
+          failureCount += 1;
+          setPromptJobsProgress({ done: index + 1, total: initialJobs.length });
+          continue;
+        }
+
+        try {
+          const res = await fetch(`${API_BASE_URL}/cook_queue/enqueue`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ items: [item] }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data?.success) {
+            throw new Error(data?.error || `Cook queue failed (${res.status})`);
+          }
+          lastQueueResponse = data;
+          queuedCount += 1;
+          working = working.filter((candidate) => candidate.key !== job.key);
+          seen = mergePromptJobsSeen(seen, [job]);
+          setPromptJobs([...working]);
+          setPromptJobsSeen(seen);
+          setCookQueueItems(Array.isArray(data.items) ? data.items : []);
+          setCookQueueCounts({
+            queued: Number(data?.counts?.queued || 0),
+            processing: Number(data?.counts?.processing || 0),
+            ready: Number(data?.counts?.ready || 0),
+            error: Number(data?.counts?.error || 0),
+          });
+          savePromptJobsState(
+            { file_name: promptJobsFileName, jobs: working, seen },
+            { applyServerState: true, silent: true }
+          );
+        } catch (e) {
+          failureCount += 1;
+          setPromptJobsError(e?.message || 'Failed to queue jobs.');
+          working = working.map((candidate) => (
+            candidate.key === job.key
+              ? { ...candidate, summaryStatus: candidate.summaryStatus === 'loading' ? 'error' : candidate.summaryStatus }
+              : candidate
+          ));
+          setPromptJobs([...working]);
+        }
+        setPromptJobsProgress({ done: index + 1, total: initialJobs.length });
+      }
+      setSelectedPromptJobs(new Set());
+      if (queuedCount > 0) {
+        setLoadNotice(`Queued ${queuedCount} pipeline${queuedCount === 1 ? '' : 's'} from ${sourceLabel}`);
+        setTimeout(() => setLoadNotice(null), 2500);
+      }
+      if (failureCount > 0 && !queuedCount) {
+        setPromptJobsError(`Failed to queue jobs from ${sourceLabel}.`);
+      }
+      return lastQueueResponse;
+    } finally {
+      setPromptJobsProgress({ done: 0, total: working.length });
+      setEnqueueCooking(false);
+    }
+  };
+
+  const loadPromptJobsFromFile = async (file) => {
     if (!file) return;
     promptJobsRunIdRef.current += 1;
     setPromptJobsAnalyzing(false);
@@ -2355,38 +3806,46 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     setPromptJobsProgress({ done: 0, total: 0 });
     setSelectedPromptJobs(new Set());
     setPromptJobsSeen([]);
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const text = String(reader.result || '');
-        const json = JSON.parse(text);
-        const { rows, error } = normalizePromptJobs(json);
-        if (!rows) {
-          setPromptJobs([]);
-          setPromptJobsFileName(file.name);
-          setPromptJobsError(error || 'Invalid JSON format.');
-          return;
-        }
-        setPromptJobs(rows);
-        setPromptJobsFileName(file.name);
-        const doneCount = rows.filter((job) => job.summaryStatus === 'done' && job.summary).length;
-        setPromptJobsProgress({ done: doneCount, total: rows.length });
-        if (autoAnalyzePromptJobs) {
-          analyzePromptJobs(rows);
-        }
-      } catch (err) {
+    try {
+      const text = await file.text();
+      const json = JSON.parse(String(text || ''));
+      const { rows, error } = normalizePromptJobs(json);
+      if (!rows) {
         setPromptJobs([]);
         setPromptJobsFileName(file.name);
-        setPromptJobsError('Invalid JSON file.');
+        setPromptJobsError(error || 'Invalid JSON format.');
+        await savePromptJobsState({ file_name: file.name, jobs: [], seen: [] }, { applyServerState: true, silent: true });
+        return;
       }
-    };
-    reader.readAsText(file);
+      const data = await savePromptJobsState(
+        { file_name: file.name, jobs: rows, seen: [] },
+        { applyServerState: true, silent: false }
+      );
+      if (!data) {
+        applyPromptJobsState({ file_name: file.name, jobs: rows, seen: [] });
+      }
+      const { rows: nextRows } = normalizePromptJobs(data?.jobs || rows);
+      const jobsForQueue = Array.isArray(nextRows) && nextRows.length ? nextRows : rows;
+      setSelectedPromptJobs(new Set());
+      if (jobsForQueue.length) {
+        populatePromptJobFields(jobsForQueue[0], { summarize: false, markSeen: false });
+      }
+      await enqueuePromptJobsSequentially(jobsForQueue, { sourceLabel: 'loaded JD JSON' });
+    } catch (err) {
+      setPromptJobs([]);
+      setPromptJobsFileName(file.name);
+      setPromptJobsError('Invalid JSON file.');
+    }
   };
 
   const removePromptJobsByKeys = (keys) => {
     const keySet = keys instanceof Set ? keys : new Set(keys || []);
     if (!keySet.size) return;
-    setPromptJobs((prev) => prev.filter((item) => !keySet.has(item.key)));
+    setPromptJobs((prev) => {
+      const next = prev.filter((item) => !keySet.has(item.key));
+      setPromptJobsProgress(getPromptJobsProgress(next));
+      return next;
+    });
     setSelectedPromptJobs((prev) => {
       if (!prev.size) return prev;
       const next = new Set(prev);
@@ -2397,42 +3856,60 @@ Added introspection and telemetry modules for full-system observability (CPU sta
 
   const markPromptJobSeen = (job) => {
     if (!job) return;
-    setPromptJobsSeen((prev) => {
-      const idx = prev.findIndex((item) => item.key === job.key);
-      if (idx !== -1) {
-        const next = [...prev];
-        next[idx] = { ...next[idx], ...job };
-        return next;
-      }
-      return [{ ...job }, ...prev];
-    });
+    setPromptJobsSeen((prev) => mergePromptJobsSeen(prev, [job]));
     removePromptJobsByKeys([job.key]);
   };
 
-  const selectPromptJob = (job) => {
+  const unseePromptJob = (job) => {
+    if (!job) return;
+    setPromptJobsSeen((prev) => prev.filter((item) => item.key !== job.key));
+    setPromptJobs((prev) => {
+      const next = mergePromptJobs(prev, [job], { prepend: true });
+      setPromptJobsProgress(getPromptJobsProgress(next));
+      return next;
+    });
+  };
+
+  const populatePromptJobFields = (job, { summarize = true, markSeen = false } = {}) => {
     if (!job) return;
     const rawDesc = String(job.description || '').trim();
-    const link = String(job.url || '').trim();
-    const jdText = [link ? `Application Link: ${link}` : '', rawDesc].filter(Boolean).join('\n\n');
+    const link = resolveApplicationLinkValue(job.url, rawDesc);
+    const jdText = buildPromptJobDescriptionText(job);
     setJobDesc(jdText);
     setJobCompany(String(job.company || '').trim());
     setJobTitle(String(job.title || '').trim());
     setApplicationId(String(job.jobId || '').trim());
     setApplicationLink(link);
-    markPromptJobSeen(job);
     const summaryText = String(job.summary || '').trim();
     if (summaryText) {
       setJdSkillsSummary(summaryText);
       setJdSkillsStatus('ready');
+      if (markSeen) {
+        markPromptJobSeen(job);
+      }
       return;
     }
     if (!rawDesc) {
       setJdSkillsSummary('');
       setJdSkillsStatus(null);
+      if (markSeen) {
+        markPromptJobSeen(job);
+      }
       return;
     }
     setJdSkillsSummary('');
-    summarizeJobDescription(rawDesc, 'prompt_list');
+    if (markSeen) {
+      markPromptJobSeen(job);
+    }
+    if (summarize) {
+      summarizeJobDescription(rawDesc, 'prompt_list');
+    } else {
+      setJdSkillsStatus(null);
+    }
+  };
+
+  const selectPromptJob = (job) => {
+    populatePromptJobFields(job, { summarize: true, markSeen: true });
   };
 
   const togglePromptJobSelection = (key) => {
@@ -2556,12 +4033,15 @@ Added introspection and telemetry modules for full-system observability (CPU sta
         job_title: jobTitle,
         application_id: applicationId,
         application_link: applicationLink,
+        job_description: jobDesc,
+        jd_skills_summary: jdSkillsSummary,
+        generation_prompt: promptForCopy,
         personal: { name, email, phone, location, linkedin, github },
       };
     fetch(`${API_BASE_URL}/save_pdf`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ pdf_base64: pdfData, file_name: fileName, meta }),
+      body: JSON.stringify({ pdf_base64: pdfData, file_name: fileName, meta, resume_json: currentResumeJSON }),
     })
       .then((res) => res.json())
       .then((res) => {
@@ -2570,6 +4050,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
           setTimeout(() => setLoadNotice(null), 3500);
           // refresh tracker data if open
           if (activeView === 'tracker') fetchApplications();
+          if (activeView === 'skillmap') loadSkillMap({ silent: true });
         } else {
           setLoadNotice('Saved locally; CSV logging failed');
           setTimeout(() => setLoadNotice(null), 2500);
@@ -2585,13 +4066,43 @@ Added introspection and telemetry modules for full-system observability (CPU sta
 
   const enableDynamicFromCurrent = () => {
     // Seed from DEFAULT_RESUME_JSON to ensure exact base values
-    applyJsonToState(activeDefaultResumeJSON);
+    applyJsonToState(activeDefaultResumeJSON, { notice: null });
     setUseDynamic(true);
   };
 
-  // On first load, populate dynamic fields with base resume content
+  const restoreEditorSession = () => {
+    const raw = readLocalStorage(STORAGE_KEYS.editorSession, '');
+    if (!raw) return false;
+    try {
+      const parsed = JSON.parse(String(raw || ''));
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+      if (!parsed.resume_json || typeof parsed.resume_json !== 'object' || Array.isArray(parsed.resume_json)) return false;
+      applyJsonToState(parsed.resume_json, { notice: 'Restored autosaved draft' });
+      setLoadedJsonName(String(parsed.loaded_json_name || 'Autosaved Draft'));
+      setJobDesc(String(parsed.job_desc || ''));
+      setJdSkillsSummary(String(parsed.jd_skills_summary || ''));
+      setJobCompany(String(parsed.job_company || ''));
+      setJobTitle(String(parsed.job_title || ''));
+      setApplicationId(String(parsed.application_id || ''));
+      setApplicationLink(String(parsed.application_link || ''));
+      setEditorSessionSavedAt(String(parsed.saved_at || ''));
+      const restoredView = String(parsed.active_view || '').trim();
+      if (['editor', 'tracker', 'skillmap', 'prompter', 'settings'].includes(restoredView)) {
+        setActiveView(restoredView);
+      }
+      setEditorSessionRestored(true);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+
+  // On first load, populate dynamic fields with the latest draft if present, otherwise default resume content.
   useEffect(() => {
-    enableDynamicFromCurrent();
+    const restored = restoreEditorSession();
+    if (!restored) {
+      enableDynamicFromCurrent();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -2843,10 +4354,238 @@ Added introspection and telemetry modules for full-system observability (CPU sta
     </div>
   );
 
+  const skillMapView = (
+    <div className="max-w-[95%] mx-auto px-6 py-6 space-y-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+        {[
+          {
+            label: 'Claimed Now',
+            value: skillMapData?.summary?.current_claimed || 0,
+            tone: 'from-emerald-50 to-white border-emerald-200 text-emerald-700',
+          },
+          {
+            label: 'Requested Skills',
+            value: skillMapData?.summary?.requested_skills || 0,
+            tone: 'from-sky-50 to-white border-sky-200 text-sky-700',
+          },
+          {
+            label: 'High Priority Gaps',
+            value: skillMapData?.summary?.high_priority_gaps || 0,
+            tone: 'from-rose-50 to-white border-rose-200 text-rose-700',
+          },
+          {
+            label: 'Tracked Snapshots',
+            value: skillMapData?.summary?.resume_snapshots || 0,
+            tone: 'from-amber-50 to-white border-amber-200 text-amber-700',
+          },
+        ].map((card) => (
+          <div key={card.label} className={`rounded-xl border bg-gradient-to-br p-4 ${card.tone}`}>
+            <div className="text-xs font-semibold uppercase tracking-wide">{card.label}</div>
+            <div className="mt-3 text-3xl font-bold">{card.value}</div>
+          </div>
+        ))}
+      </div>
+
+      <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-100 space-y-5">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+          <div>
+            <h2 className="text-xl font-bold text-gray-800">SkillMap</h2>
+            <p className="text-sm text-gray-500 mt-1">
+              Compare the skills your current resume claims against what recent job descriptions keep asking for.
+            </p>
+            {skillMapData?.generated_at && (
+              <p className="text-xs text-gray-400 mt-2">Updated {skillMapData.generated_at}</p>
+            )}
+          </div>
+          <button
+            onClick={() => loadSkillMap()}
+            disabled={skillMapLoading}
+            className={`px-3 py-2 rounded-lg text-sm ${skillMapLoading ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-slate-800 text-white hover:bg-slate-900'}`}
+          >
+            {skillMapLoading ? 'Refreshing...' : 'Refresh SkillMap'}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)_minmax(0,1fr)] gap-3">
+          <input
+            value={skillMapQuery}
+            onChange={(e) => setSkillMapQuery(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-sm"
+            placeholder="Search skills, categories, companies, or actions"
+          />
+          <select
+            value={skillMapPriorityFilter}
+            onChange={(e) => setSkillMapPriorityFilter(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+          >
+            <option value="all">All priorities</option>
+            <option value="high">High priority</option>
+            <option value="medium">Medium priority</option>
+            <option value="low">Low priority</option>
+          </select>
+          <select
+            value={skillMapStatusFilter}
+            onChange={(e) => setSkillMapStatusFilter(e.target.value)}
+            className="px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+          >
+            <option value="all">All statuses</option>
+            <option value="gap">Gaps only</option>
+            <option value="claimed">Claimed now</option>
+            <option value="requested">Requested only</option>
+            <option value="monitor">Monitor</option>
+          </select>
+        </div>
+
+        {skillMapError && (
+          <div className="text-sm text-red-600">{skillMapError}</div>
+        )}
+
+        {Array.isArray(skillMapData?.notes) && skillMapData.notes.length > 0 && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+            <div className="text-sm font-semibold text-amber-900">Coverage Notes</div>
+            <div className="mt-2 space-y-1">
+              {skillMapData.notes.map((note, index) => (
+                <p key={`${note}-${index}`} className="text-xs text-amber-900/80">{note}</p>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
+          <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold text-rose-900">Priority To Build</h3>
+              <span className="text-xs text-rose-700">{highPrioritySkillGaps.length} high, {mediumPrioritySkillGaps.length} medium</span>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[...highPrioritySkillGaps, ...mediumPrioritySkillGaps].slice(0, 12).map((item) => (
+                <div
+                  key={`gap-${item.skill}`}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${item.priority === 'High' ? 'border-rose-300 bg-white text-rose-700' : 'border-amber-300 bg-white text-amber-700'}`}
+                >
+                  {item.skill} ({item.requested_count})
+                </div>
+              ))}
+              {highPrioritySkillGaps.length + mediumPrioritySkillGaps.length === 0 && (
+                <p className="text-xs text-rose-900/70">No repeated unclaimed skills are currently standing out.</p>
+              )}
+            </div>
+          </div>
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4">
+            <div className="flex items-center justify-between gap-3">
+              <h3 className="text-sm font-semibold text-emerald-900">Currently Claimed</h3>
+              <span className="text-xs text-emerald-700">{claimedSkillItems.length} tracked</span>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {claimedSkillItems.slice(0, 14).map((item) => (
+                <div key={`claimed-${item.skill}`} className="rounded-full border border-emerald-300 bg-white px-3 py-1 text-xs font-semibold text-emerald-700">
+                  {item.skill}
+                </div>
+              ))}
+              {claimedSkillItems.length === 0 && (
+                <p className="text-xs text-emerald-900/70">No recognized current claims yet.</p>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {Array.isArray(skillMapData?.categories) && skillMapData.categories.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {skillMapData.categories.map((category) => (
+              <div key={category.category} className="rounded-full border border-gray-200 bg-gray-50 px-3 py-1 text-xs text-gray-700">
+                {category.category}: {category.claimed_current} claimed, {category.gaps} gaps
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="overflow-x-auto border border-gray-200 rounded-xl">
+          <table className="min-w-full text-sm">
+            <thead className="bg-gray-50">
+              <tr className="text-left text-gray-600">
+                <th className="px-4 py-3 font-semibold">Skill</th>
+                <th className="px-4 py-3 font-semibold">Requested</th>
+                <th className="px-4 py-3 font-semibold">Claimed Now</th>
+                <th className="px-4 py-3 font-semibold">History</th>
+                <th className="px-4 py-3 font-semibold">Priority</th>
+                <th className="px-4 py-3 font-semibold">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filteredSkillMapItems.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-gray-500">
+                    {skillMapLoading ? 'Building skill map...' : 'No skills matched the current filters.'}
+                  </td>
+                </tr>
+              ) : (
+                filteredSkillMapItems.map((item) => {
+                  const requestedBy = Array.isArray(item?.sample_requested_by)
+                    ? item.sample_requested_by
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((sample) => [sample?.company, sample?.job_title].filter(Boolean).join(' '))
+                        .filter(Boolean)
+                    : [];
+                  const claimedBy = Array.isArray(item?.sample_claimed_by)
+                    ? item.sample_claimed_by
+                        .filter(Boolean)
+                        .slice(0, 2)
+                        .map((sample) => [sample?.company, sample?.job_title].filter(Boolean).join(' '))
+                        .filter(Boolean)
+                    : [];
+                  return (
+                    <tr key={item.skill} className="border-t border-gray-200 align-top">
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-gray-800">{item.skill}</div>
+                        <div className="text-xs text-gray-500 mt-1">{item.category}</div>
+                        {requestedBy.length > 0 && (
+                          <div className="text-xs text-gray-500 mt-2">Seen in {requestedBy.join(', ')}</div>
+                        )}
+                        {claimedBy.length > 0 && (
+                          <div className="text-xs text-gray-400 mt-1">Claimed in {claimedBy.join(', ')}</div>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-gray-700">{item.requested_count}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${item.claimed_current ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-600'}`}>
+                          {item.claimed_current ? 'Yes' : 'No'}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-gray-700">{item.claimed_history_count}</td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${item.priority === 'High' ? 'bg-rose-100 text-rose-700' : item.priority === 'Medium' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-700'}`}>
+                          {item.priority}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-gray-700">{item.action}</td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+
   const dgraphBulletLines = splitBulletLines(dgraphBullets);
   const tcsBulletLines = splitBulletLines(tcsBullets);
   const project1BulletLines = splitBulletLines(project1Bullets);
   const project2BulletLines = splitBulletLines(project2Bullets);
+  const getViewBadge = (view) => {
+    if (view === 'prompter') {
+      return queueActiveCount > 0 ? queueActiveCount : (readyCookQueueItems.length > 0 ? readyCookQueueItems.length : 0);
+    }
+    if (view === 'tracker') {
+      return pendingApplicationsCount > 0 ? pendingApplicationsCount : (appliedApplicationsCount > 0 ? appliedApplicationsCount : 0);
+    }
+    if (view === 'skillmap') {
+      return highPrioritySkillGaps.length;
+    }
+    return 0;
+  };
 
   return (
       <div className="min-h-screen bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 text-slate-900">
@@ -2860,13 +4599,18 @@ Added introspection and telemetry modules for full-system observability (CPU sta
             </div>
             <div className="flex items-center gap-2">
               <div className="hidden md:flex rounded-lg border border-gray-200 bg-gray-50 overflow-hidden">
-                {['editor', 'tracker', 'prompter', 'settings'].map((view) => (
+                {['editor', 'tracker', 'skillmap', 'prompter', 'settings'].map((view) => (
                   <button
                     key={view}
                     onClick={() => setActiveView(view)}
-                    className={`px-3 py-2 text-sm capitalize ${activeView === view ? 'bg-indigo-600 text-white' : 'text-gray-700 hover:bg-gray-100'}`}
+                    className={`px-3 py-2 text-sm capitalize flex items-center gap-2 ${activeView === view ? 'bg-indigo-600 text-white' : 'text-gray-700 hover:bg-gray-100'}`}
                   >
-                    {view === 'prompter' ? 'Prompt' : (view === 'settings' ? 'Settings' : view)}
+                    <span>{view === 'prompter' ? 'Prompt' : (view === 'settings' ? 'Settings' : (view === 'skillmap' ? 'SkillMap' : view))}</span>
+                    {getViewBadge(view) > 0 && (
+                      <span className={`inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${activeView === view ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                        {getViewBadge(view)}
+                      </span>
+                    )}
                   </button>
                 ))}
               </div>
@@ -2877,6 +4621,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
               >
                 <option value="editor">Editor</option>
                 <option value="tracker">Tracker</option>
+                <option value="skillmap">SkillMap</option>
                 <option value="prompter">Prompt</option>
                 <option value="settings">Settings</option>
               </select>
@@ -2897,6 +4642,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                   try {
                     const text = String(reader.result || '');
                     const json = JSON.parse(text);
+                    setEditorSessionRestored(false);
                     applyJsonToState(json);
                     setLoadedJsonName(file.name);
                   } catch (err) {
@@ -2915,6 +4661,14 @@ Added introspection and telemetry modules for full-system observability (CPU sta
             >
               <Upload size={16} />
               Load JSON
+            </button>
+            <button
+              onClick={startFreshEditorSession}
+              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition shadow"
+              title="Reset editor to default resume and clear current job context"
+            >
+              <RefreshCw size={16} />
+              Start Fresh
             </button>
             <button
               onClick={handleDownloadPdf}
@@ -2953,12 +4707,69 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                 <span className="text-sm">Compiling...</span>
               </div>
             )}
-            {loadNotice && (
-              <span className="text-xs text-emerald-700">{loadNotice}</span>
-            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveView('prompter')}
+              className="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+            >
+              <span className={`h-2 w-2 rounded-full ${queueActiveCount > 0 ? 'bg-indigo-500 animate-pulse' : 'bg-emerald-500'}`} />
+              {queueActiveCount > 0 ? `${queueActiveCount} pipeline${queueActiveCount === 1 ? '' : 's'} running` : `${readyCookQueueItems.length} ready result${readyCookQueueItems.length === 1 ? '' : 's'}`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('tracker')}
+              className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1.5 text-xs font-medium text-sky-700 hover:bg-sky-100"
+            >
+              <span className="h-2 w-2 rounded-full bg-sky-500" />
+              Tracker {pendingApplicationsCount} pending
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveView('skillmap')}
+              className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100"
+            >
+              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              SkillMap {highPrioritySkillGaps.length} high-priority gaps
+            </button>
+            <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${compileError ? 'border-rose-200 bg-rose-50 text-rose-700' : isCompiling ? 'border-indigo-200 bg-indigo-50 text-indigo-700' : 'border-emerald-200 bg-emerald-50 text-emerald-700'}`}>
+              <span className={`h-2 w-2 rounded-full ${compileError ? 'bg-rose-500' : isCompiling ? 'bg-indigo-500 animate-pulse' : 'bg-emerald-500'}`} />
+              {compileError ? 'PDF compile issue' : isCompiling ? 'Compiling PDF' : 'PDF ready'}
+            </div>
+            <div className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${editorSessionRestored ? 'border-emerald-200 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-50 text-slate-700'}`}>
+              <span className={`h-2 w-2 rounded-full ${editorSessionRestored ? 'bg-emerald-500' : 'bg-slate-400'}`} />
+              Draft saved {formatSessionTimestamp(editorSessionSavedAt)}
+            </div>
           </div>
         </div>
       </div>
+
+      {(loadNotice || compileError) && (
+        <div className="fixed bottom-5 right-5 z-50 max-w-sm rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-2xl backdrop-blur">
+          <div className="flex items-start gap-3">
+            <div className={`mt-0.5 h-2.5 w-2.5 rounded-full ${compileError ? 'bg-rose-500' : 'bg-emerald-500'}`} />
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-semibold text-slate-900">
+                {compileError ? 'Compile feedback' : 'Status update'}
+              </div>
+              <div className={`mt-1 text-sm ${compileError ? 'text-rose-700' : 'text-slate-700'}`}>
+                {compileError || loadNotice}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setLoadNotice(null);
+                if (compileError) setCompileError(null);
+              }}
+              className="rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Content */}
       {activeView === 'editor' ? (
@@ -3141,10 +4952,10 @@ Added introspection and telemetry modules for full-system observability (CPU sta
 
             {/* Static Projects (hidden in dynamic mode) */}
             {!useDynamic && (<>
-            {/* Dgraph Labs Card */}
+            {/* Experience 1 Card */}
             <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
               <h2 className="text-xl font-bold text-gray-800 mb-2 flex items-center gap-2">
-                <span className="text-2xl"></span> Dgraph Labs
+                <span className="text-2xl"></span> Acme Technologies
               </h2>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs text-gray-500">One bullet per field. Use \% for percent and ** ** for bold.</p>
@@ -3195,10 +5006,10 @@ Added introspection and telemetry modules for full-system observability (CPU sta
               </div>
             </div>
 
-            {/* TCS Card */}
+            {/* Experience 2 Card */}
             <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
               <h2 className="text-xl font-bold text-gray-800 mb-2 flex items-center gap-2">
-                <span className="text-2xl"></span> Tata Consultancy Services
+                <span className="text-2xl"></span> Northwind Solutions
               </h2>
               <div className="flex items-center justify-between mb-2">
                 <p className="text-xs text-gray-500">One bullet per field. Use \% for percent and ** ** for bold.</p>
@@ -3632,11 +5443,15 @@ Added introspection and telemetry modules for full-system observability (CPU sta
               </div>
             </div>
           )}
-            {sectionOrderCard}
-            {layoutCard}
+	            {sectionOrderCard}
+	            {layoutCard}
+	            {renderCookQueuePanel({
+	              title: 'Cook Queue',
+	              description: 'Finished resumes appear here above Paste JSON. Click one to load it into the editor.',
+	            })}
 
-            {/* Paste JSON Card */}
-            <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
+	            {/* Paste JSON Card */}
+	            <div className="bg-white rounded-xl shadow-lg p-6 border border-gray-100">
               <h2 className="text-xl font-bold text-gray-800 mb-3 flex items-center gap-2">
                 <span className="text-2xl"></span> Paste JSON
               </h2>
@@ -3786,8 +5601,8 @@ Added introspection and telemetry modules for full-system observability (CPU sta
               </button>
             </div>
           </div>
-          <div className="mb-4 rounded-xl border border-gray-200 bg-gradient-to-br from-slate-50 via-white to-slate-50 p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+	          <div className="mb-4 rounded-xl border border-gray-200 bg-gradient-to-br from-slate-50 via-white to-slate-50 p-4">
+	            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h3 className="text-sm font-semibold text-gray-800">Motivation</h3>
                 <p className="text-xs text-gray-500">Set a daily target and watch today's apply streak climb.</p>
@@ -3825,11 +5640,15 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                 {motivationTargetValue > 0 && (
                   <span className="text-gray-400">{appliedTodayCount}/{motivationTargetValue}</span>
                 )}
-              </div>
-            </div>
-          </div>
-          {/* Tabs: Pending / Applied */}
-          <div className="mb-3">
+	              </div>
+	            </div>
+	          </div>
+	          {renderCookQueuePanel({
+	            title: 'Cook Queue',
+	            description: 'Ready resumes can be loaded straight into the editor and Paste JSON section.',
+	          })}
+	          {/* Tabs: Pending / Applied */}
+	          <div className="mb-3">
             <div className="inline-flex rounded-lg overflow-hidden border border-gray-200 bg-gray-50">
               <button
                 onClick={() => setAppsTab('pending')}
@@ -3912,103 +5731,259 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                 {filteredSortedApps.length === 0 ? (
                   <tr><td colSpan={appsTableColumns.length + 2} className="py-6 text-center text-gray-500">No applications found.</td></tr>
                 ) : (
-                  filteredSortedApps.map((r, i) => (
-                    <>
-                    <tr
-                      key={r.file_path + '-row'}
-                      className={`border-b ${r.applied ? 'bg-green-50' : 'hover:bg-gray-50'}`}
-                      onClick={() => startEditRemarks(r)}
-                    >
-                      <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
-                        <input type="checkbox" checked={selectedPaths.has(r.file_path)} onChange={() => toggleSelectRow(r)} />
-                      </td>
-                      <td className="py-2 px-3 whitespace-nowrap">{r.timestamp}</td>
-                      <td className="py-2 px-3 flex items-center gap-2">
-                        {r.remarks && r.remarks.trim() ? (
-                          <MessageSquare size={16} className="text-emerald-600" title="Has remarks" />
-                        ) : (
-                          <MessageSquare size={16} className="text-gray-300" title="No remarks" />
-                        )}
-                        <span className="truncate" title={r.company}>{r.company}</span>
-                      </td>
-                      <td className="py-2 px-3">{r.job_title}</td>
-                      <td className="py-2 px-3">{r.name}</td>
-                      <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
-                        <a href={`mailto:${r.email}`} className="text-indigo-600 hover:underline">{r.email}</a>
-                      </td>
-                      <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
-                        <input type="checkbox" checked={!!r.applied} onChange={(e) => toggleApplied(r, e.target.checked)} />
-                      </td>
-                      <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
-                        {r.application_link ? (
-                          <button
-                            type="button"
-                            className="text-blue-600 hover:underline"
-                            onClick={() => openApplicationLink(r)}
-                            title="Open application link and copy resume"
-                          >
-                            Open
-                          </button>
-                        ) : ''}
-                      </td>
-                      <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
-                        {r.file_path ? (
-                          <button
-                            className="text-indigo-600 hover:underline"
-                            title="Click to copy file name, double-click to open"
-                            onClick={() => handleCopyFileName(r)}
-                            onDoubleClick={() => openResumeFile(r)}
-                          >
-                            {fileNameFromPathTop(r.file_path)}
-                          </button>
-                        ) : ''}
-                      </td>
-                      <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
-                        <button className="text-red-600 hover:text-red-800" title="Delete" onClick={() => deleteApplication(r)}>
-                          <Trash2 size={18} />
-                        </button>
-                      </td>
-                    </tr>
-                    {expandedRowPath === r.file_path && (
-                      <tr key={r.file_path + '-remarks'} className="bg-gray-50 border-b">
-                        <td colSpan={appsTableColumns.length + 2} className="py-3 px-3">
-                          <div className="flex items-start gap-3">
-                            <MessageSquare size={18} className="mt-1 text-gray-500" />
-                            <div className="flex-1">
-                              <textarea
-                                value={remarksDraft}
-                                onChange={(e) => setRemarksDraft(e.target.value)}
-                                rows={3}
-                                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
-                                placeholder="Add remarks..."
-                              />
-                              <div className="mt-2 flex gap-2">
-                                <button
-                                  className="px-3 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-sm"
-                                  onClick={() => saveRemarks(r)}
-                                >
-                                  Save Remarks
-                                </button>
-                                <button
-                                  className="px-3 py-1 bg-gray-100 text-gray-800 rounded hover:bg-gray-200 text-sm"
-                                  onClick={() => setExpandedRowPath(null)}
-                                >
-                                  Cancel
-                                </button>
+                  filteredSortedApps.map((r) => {
+                    const caseData = applicationCases[r.file_path] || null;
+                    const caseError = applicationCaseErrors[r.file_path] || '';
+                    const caseLoading = !!applicationCaseLoading[r.file_path];
+                    const caseReviewing = !!applicationCaseReviewing[r.file_path];
+                    const caseAsking = !!applicationCaseAsking[r.file_path];
+                    const caseQuestionDraft = applicationCaseQuestionDrafts[r.file_path] || '';
+                    const review = caseData?.review || null;
+                    return (
+                      <React.Fragment key={r.file_path}>
+                        <tr
+                          className={`border-b ${r.applied ? 'bg-green-50' : 'hover:bg-gray-50'}`}
+                          onClick={() => startEditRemarks(r)}
+                        >
+                          <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
+                            <input type="checkbox" checked={selectedPaths.has(r.file_path)} onChange={() => toggleSelectRow(r)} />
+                          </td>
+                          <td className="py-2 px-3 whitespace-nowrap">{r.timestamp}</td>
+                          <td className="py-2 px-3 flex items-center gap-2">
+                            {r.remarks && r.remarks.trim() ? (
+                              <MessageSquare size={16} className="text-emerald-600" title="Has remarks" />
+                            ) : (
+                              <MessageSquare size={16} className="text-gray-300" title="No remarks" />
+                            )}
+                            <span className="truncate" title={r.company}>{r.company}</span>
+                          </td>
+                          <td className="py-2 px-3">{r.job_title}</td>
+                          <td className="py-2 px-3">{r.name}</td>
+                          <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
+                            <a href={`mailto:${r.email}`} className="text-indigo-600 hover:underline">{r.email}</a>
+                          </td>
+                          <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
+                            <input type="checkbox" checked={!!r.applied} onChange={(e) => toggleApplied(r, e.target.checked)} />
+                          </td>
+                          <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
+                            {r.application_link ? (
+                              <button
+                                type="button"
+                                className="text-blue-600 hover:underline"
+                                onClick={() => openApplicationLink(r)}
+                                title="Open application link and copy resume"
+                              >
+                                Open
+                              </button>
+                            ) : ''}
+                          </td>
+                          <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
+                            {r.file_path ? (
+                              <button
+                                className="text-indigo-600 hover:underline"
+                                title="Click to copy file name, double-click to open"
+                                onClick={() => handleCopyFileName(r)}
+                                onDoubleClick={() => openResumeFile(r)}
+                              >
+                                {fileNameFromPathTop(r.file_path)}
+                              </button>
+                            ) : ''}
+                          </td>
+                          <td className="py-2 px-3" onClick={(e) => e.stopPropagation()}>
+                            <button className="text-red-600 hover:text-red-800" title="Delete" onClick={() => deleteApplication(r)}>
+                              <Trash2 size={18} />
+                            </button>
+                          </td>
+                        </tr>
+                        {expandedRowPath === r.file_path && (
+                          <tr className="bg-gray-50 border-b">
+                            <td colSpan={appsTableColumns.length + 2} className="py-3 px-3">
+                              <div className="space-y-4">
+                                <div className="flex items-start gap-3">
+                                  <MessageSquare size={18} className="mt-1 text-gray-500" />
+                                  <div className="flex-1">
+                                    <textarea
+                                      value={remarksDraft}
+                                      onChange={(e) => setRemarksDraft(e.target.value)}
+                                      rows={3}
+                                      className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                                      placeholder="Add remarks..."
+                                    />
+                                    <div className="mt-2 flex gap-2">
+                                      <button
+                                        className="px-3 py-1 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-sm"
+                                        onClick={() => saveRemarks(r)}
+                                      >
+                                        Save Remarks
+                                      </button>
+                                      <button
+                                        className="px-3 py-1 bg-gray-100 text-gray-800 rounded hover:bg-gray-200 text-sm"
+                                        onClick={() => setExpandedRowPath(null)}
+                                      >
+                                        Close
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="rounded-xl border border-slate-200 bg-white p-4">
+                                  <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+                                    <div>
+                                      <h4 className="text-sm font-semibold text-slate-800">Application Case</h4>
+                                      <p className="text-xs text-slate-500 mt-1">
+                                        JD {caseData?.job_description ? 'ready' : 'missing'} · Resume snapshot {caseData?.resume_json ? 'ready' : 'missing'} · Review {review ? 'ready' : 'not run'}
+                                      </p>
+                                      <p className="text-xs text-slate-500 mt-1">
+                                        Use this after saving a loaded resume. Run ATS Review, then ask follow up questions like why this role fits, what is weak, or how to answer application prompts.
+                                      </p>
+                                    </div>
+                                    <div className="flex flex-wrap gap-2">
+                                      <button
+                                        type="button"
+                                        onClick={() => loadApplicationCase(r)}
+                                        disabled={caseLoading}
+                                        className={`px-3 py-1.5 rounded text-xs ${caseLoading ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-white border border-gray-300 text-gray-800 hover:bg-gray-50'}`}
+                                      >
+                                        {caseLoading ? 'Loading...' : 'Refresh Case'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => runApplicationCaseReview(r)}
+                                        disabled={caseLoading || caseReviewing || !caseData?.job_description || !caseData?.resume_json}
+                                        className={`px-3 py-1.5 rounded text-xs ${caseLoading || caseReviewing || !caseData?.job_description || !caseData?.resume_json ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}
+                                      >
+                                        {caseReviewing ? 'Reviewing...' : (review ? 'Refresh ATS Review' : 'Run ATS Review')}
+                                      </button>
+                                    </div>
+                                  </div>
+
+                                  {caseError && (
+                                    <div className="mt-3 text-sm text-red-600">{caseError}</div>
+                                  )}
+
+                                  {caseData?.review && (
+                                    <>
+                                      <div className="mt-4 grid grid-cols-1 md:grid-cols-3 gap-3">
+                                        <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3">
+                                          <div className="text-xs font-semibold uppercase tracking-wide text-indigo-700">ATS Score</div>
+                                          <div className="mt-2 text-2xl font-bold text-indigo-900">{review?.scores?.ats_score ?? '-'}</div>
+                                        </div>
+                                        <div className="rounded-lg border border-emerald-200 bg-emerald-50/70 p-3">
+                                          <div className="text-xs font-semibold uppercase tracking-wide text-emerald-700">Recruiter Fit</div>
+                                          <div className="mt-2 text-2xl font-bold text-emerald-900">{review?.scores?.recruiter_fit_score ?? '-'}</div>
+                                        </div>
+                                        <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3">
+                                          <div className="text-xs font-semibold uppercase tracking-wide text-slate-700">Interview Likelihood</div>
+                                          <div className="mt-2 text-sm font-semibold text-slate-900">{review?.final_assessment?.interview_likelihood || 'Not stated'}</div>
+                                        </div>
+                                      </div>
+
+                                      <div className="mt-4 grid grid-cols-1 lg:grid-cols-3 gap-4">
+                                        <div>
+                                          <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-600">Strengths</h5>
+                                          <div className="mt-2 space-y-2">
+                                            {(Array.isArray(review?.strengths) ? review.strengths : []).slice(0, 4).map((item, index) => (
+                                              <p key={`strength-${index}`} className="text-sm text-gray-700">{item}</p>
+                                            ))}
+                                          </div>
+                                        </div>
+                                        <div>
+                                          <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-600">Weaknesses</h5>
+                                          <div className="mt-2 space-y-2">
+                                            {(Array.isArray(review?.weaknesses) ? review.weaknesses : []).slice(0, 4).map((item, index) => (
+                                              <p key={`weakness-${index}`} className="text-sm text-gray-700">{item}</p>
+                                            ))}
+                                          </div>
+                                        </div>
+                                        <div>
+                                          <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-600">Missing Keywords</h5>
+                                          <div className="mt-2 flex flex-wrap gap-2">
+                                            {(Array.isArray(review?.missing_keywords_or_concepts) ? review.missing_keywords_or_concepts : []).slice(0, 8).map((item) => (
+                                              <span key={item} className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 text-xs text-amber-800">{item}</span>
+                                            ))}
+                                          </div>
+                                        </div>
+                                      </div>
+
+                                      {review?.final_assessment?.summary && (
+                                        <div className="mt-4 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700">
+                                          {review.final_assessment.summary}
+                                        </div>
+                                      )}
+
+                                      {(Array.isArray(review?.rewrite_priorities) ? review.rewrite_priorities : []).length > 0 && (
+                                        <div className="mt-4">
+                                          <h5 className="text-xs font-semibold uppercase tracking-wide text-gray-600">Rewrite Priorities</h5>
+                                          <div className="mt-2 space-y-2">
+                                            {review.rewrite_priorities.slice(0, 3).map((item) => (
+                                              <div key={`priority-${item.priority}`} className="rounded-lg border border-gray-200 bg-gray-50 p-3">
+                                                <div className="text-sm font-semibold text-gray-800">{item.priority}. {item.change}</div>
+                                                <div className="text-xs text-gray-600 mt-1">{item.why_it_matters}</div>
+                                              </div>
+                                            ))}
+                                          </div>
+                                        </div>
+                                      )}
+                                    </>
+                                  )}
+
+                                  {!caseData?.review && !caseError && (
+                                    <div className="mt-4 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-3 text-sm text-gray-600">
+                                      Run ATS Review after the case has both a saved job description and a saved resume JSON snapshot.
+                                    </div>
+                                  )}
+
+                                  <div className="mt-4 border-t border-gray-200 pt-4">
+                                    <div className="flex items-center justify-between gap-3">
+                                      <h5 className="text-sm font-semibold text-slate-800">Ask This Case</h5>
+                                      <span className="text-xs text-slate-500">Drafts first person application answers or grounded analysis from the JD, resume JSON, and latest review</span>
+                                    </div>
+                                    <div className="mt-3 max-h-56 overflow-auto space-y-2 rounded-lg border border-gray-200 bg-gray-50 p-3">
+                                      {(Array.isArray(caseData?.qa_history) ? caseData.qa_history : []).length === 0 ? (
+                                        <p className="text-sm text-gray-500">No follow up questions yet.</p>
+                                      ) : (
+                                        (caseData.qa_history || []).map((entry, index) => (
+                                          <div key={`${entry?.timestamp || 'msg'}-${index}`} className={`rounded-lg px-3 py-2 text-sm ${entry?.role === 'assistant' ? 'bg-white border border-indigo-100 text-slate-700' : 'bg-indigo-600 text-white'}`}>
+                                            <div className="text-[11px] font-semibold uppercase tracking-wide opacity-80">{entry?.role === 'assistant' ? 'Case Answer' : 'Question'}</div>
+                                            <div className="mt-1 whitespace-pre-wrap">{entry?.content}</div>
+                                          </div>
+                                        ))
+                                      )}
+                                    </div>
+                                    <div className="mt-3 flex flex-col gap-2 lg:flex-row">
+                                      <textarea
+                                        value={caseQuestionDraft}
+                                        onChange={(e) => setApplicationCaseQuestionDrafts((prev) => ({ ...prev, [r.file_path]: e.target.value }))}
+                                        rows={3}
+                                        className="flex-1 px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                                        placeholder="Ask something like: Why Benchling? Tell me about yourself. Or: Why is this resume weak for the role?"
+                                      />
+                                      <button
+                                        type="button"
+                                        onClick={() => askApplicationCaseQuestion(r)}
+                                        disabled={caseAsking || !String(caseQuestionDraft || '').trim() || !caseData?.job_description || !caseData?.resume_json}
+                                        className={`px-4 py-2 rounded-lg text-sm ${caseAsking || !String(caseQuestionDraft || '').trim() || !caseData?.job_description || !caseData?.resume_json ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-slate-800 text-white hover:bg-slate-900'}`}
+                                      >
+                                        {caseAsking ? 'Asking...' : 'Ask Case'}
+                                      </button>
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
-                            </div>
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                    </>
-                  ))
+                            </td>
+                          </tr>
+                        )}
+                      </React.Fragment>
+                    );
+                  })
                 )}
               </tbody>
             </table>
           </div>
-        </div>
       </div>
+      </div>
+      ) : activeView === 'skillmap' ? (
+      skillMapView
       ) : activeView === 'prompter' ? (
       <div className="max-w-[95%] mx-auto px-6 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -4166,13 +6141,13 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                 >
                   <Copy size={16} /> {promptCopied ? 'Copied!' : 'Copy Prompt'}
                 </button>
-                <button
-                  onClick={cookResumeFromPrompt}
-                  disabled={isCooking || !String(promptForCopy || '').trim()}
-                  className={`flex items-center gap-2 px-3 py-1.5 rounded ${isCooking || !String(promptForCopy || '').trim() ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-amber-600 text-white hover:bg-amber-700'}`}
-                >
-                  <RefreshCw size={16} className={isCooking ? 'animate-spin' : ''} /> {isCooking ? 'COOKING...' : 'COOK'}
-                </button>
+	                <button
+	                  onClick={cookResumeFromPrompt}
+	                  disabled={isCooking || !String(promptForCopy || '').trim()}
+	                  className={`flex items-center gap-2 px-3 py-1.5 rounded ${isCooking || !String(promptForCopy || '').trim() ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-amber-600 text-white hover:bg-amber-700'}`}
+	                >
+	                  <RefreshCw size={16} className={isCooking ? 'animate-spin' : ''} /> {isCooking ? 'QUEUEING...' : 'RUN PIPELINE'}
+	                </button>
                 <button
                   onClick={() => setActiveView('settings')}
                   className="px-3 py-1.5 rounded bg-indigo-600 text-white hover:bg-indigo-700 text-sm"
@@ -4187,20 +6162,24 @@ Added introspection and telemetry modules for full-system observability (CPU sta
               rows={20}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-xs"
             />
-            {cookError && (
-              <p className="text-xs text-red-600">{cookError}</p>
-            )}
-            <div>
-              <h4 className="text-sm font-semibold text-gray-700 mb-1">Base Resume JSON (current)</h4>
-              <textarea readOnly value={baseResumeJSONText} rows={12} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-xs" />
-            </div>
-          </div>
+	            {cookError && (
+	              <p className="text-xs text-red-600">{cookError}</p>
+	            )}
+	            {renderCookQueuePanel({
+	              title: 'Pipeline Status',
+	              description: 'Each run now generates multiple resume variants, scores them with three reviewers, revises the best one, and keeps the final improved result.',
+	            })}
+	            <div>
+	              <h4 className="text-sm font-semibold text-gray-700 mb-1">Base Resume JSON (current)</h4>
+	              <textarea readOnly value={baseResumeJSONText} rows={12} className="w-full px-3 py-2 border border-gray-300 rounded-lg font-mono text-xs" />
+	            </div>
+	          </div>
         </div>
         <div className="mt-6 bg-white rounded-xl shadow-lg p-6 border border-gray-100 space-y-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div>
               <h3 className="text-lg font-semibold text-gray-800">Prompt List from JD JSON</h3>
-              <p className="text-xs text-gray-500">Load a JSON array of job descriptions. Click a job to populate the Job Description, auto-summarize it, and move it to Seen.</p>
+              <p className="text-xs text-gray-500">Load a JSON array of job descriptions and the app will immediately queue pipelines for every job, then move them into Seen.</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <input
@@ -4223,6 +6202,14 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                 Load JD JSON
               </button>
               <button
+                onClick={enqueueSelectedPromptJobs}
+                disabled={!selectedPromptJobs.size || enqueueCooking || promptJobsAnalyzing}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded text-xs ${!selectedPromptJobs.size || enqueueCooking || promptJobsAnalyzing ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-amber-600 text-white hover:bg-amber-700'}`}
+              >
+                <RefreshCw size={14} className={enqueueCooking ? 'animate-spin' : ''} />
+                {enqueueCooking ? 'Queueing...' : 'Queue Pipelines'}
+              </button>
+              <button
                 onClick={() => removePromptJobsByKeys(selectedPromptJobs)}
                 disabled={!selectedPromptJobs.size}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded text-xs ${!selectedPromptJobs.size ? 'bg-gray-200 text-gray-500 cursor-not-allowed' : 'bg-red-600 text-white hover:bg-red-700'}`}
@@ -4230,15 +6217,9 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                 <Trash2 size={14} />
                 Delete Selected
               </button>
-              <label className="flex items-center gap-1 text-[11px] text-gray-600">
-                <input
-                  type="checkbox"
-                  checked={autoAnalyzePromptJobs}
-                  onChange={(e) => setAutoAnalyzePromptJobs(e.target.checked)}
-                  className="accent-indigo-600"
-                />
-                Auto-analyze on load
-              </label>
+              <span className="text-[11px] text-gray-500">
+                Loading a JD JSON now queues all listed jobs automatically.
+              </span>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-gray-600">
@@ -4254,6 +6235,9 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                 Progress: {promptJobsProgress.done}/{promptJobsProgress.total}
               </span>
             )}
+            <span>
+              Queue: {cookQueueCounts.queued + cookQueueCounts.processing} active, {cookQueueCounts.ready} ready
+            </span>
             {selectedPromptJobs.size > 0 && (
               <span>
                 Selected: {selectedPromptJobs.size}
@@ -4378,10 +6362,33 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                   return (
                     <div
                       key={`seen-${job.key}`}
-                      className="border border-gray-200 rounded-lg p-3 bg-white"
+                      role="button"
+                      tabIndex={0}
+                      title="Click to load job details"
+                      onClick={() => selectPromptJob(job)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          selectPromptJob(job);
+                        }
+                      }}
+                      className="border border-gray-200 rounded-lg p-3 bg-white hover:bg-gray-50 cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-500"
                     >
-                      <div className="text-sm font-semibold text-gray-800">
-                        {job.title || 'Untitled role'}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="text-sm font-semibold text-gray-800">
+                          {job.title || 'Untitled role'}
+                        </div>
+                        <button
+                          type="button"
+                          className="shrink-0 px-2 py-1 rounded border border-gray-300 bg-white text-[11px] text-gray-700 hover:bg-gray-50"
+                          title="Move this job back into the active prompt list"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            unseePromptJob(job);
+                          }}
+                        >
+                          Unsee
+                        </button>
                       </div>
                       <div className="text-xs text-gray-500">
                         {job.company || 'Unknown company'}
@@ -4397,6 +6404,7 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1 text-[11px] text-blue-600 hover:underline mt-1"
+                          onClick={(e) => e.stopPropagation()}
                         >
                           Open posting
                         </a>
@@ -4433,13 +6441,14 @@ Added introspection and telemetry modules for full-system observability (CPU sta
           </div>
 
           <p className="text-sm text-gray-600">
-            Configure backend paths, OpenAI, and Google Sheets without editing env files.
+            Configure backend paths, writer and reviewer models, context retrieval, pipeline variant count, and Google Sheets without editing env files.
           </p>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {[
               ['TAILORED_DIR', 'Tailored Directory'],
               ['CURRENT_DIR', 'Current Directory'],
+              ['CURRENT_RESUME_FILE_NAME', 'Current Resume File Name'],
               ['JOB_DESC_PATH', 'Job Description CSV Path'],
               ['SHEETS_CREDENTIALS_PATH', 'Sheets Credentials Path'],
               ['GOOGLE_SHEETS_SPREADSHEET_ID', 'Sheets Spreadsheet ID'],
@@ -4447,7 +6456,17 @@ Added introspection and telemetry modules for full-system observability (CPU sta
               ['GOOGLE_SHEETS_PENDING_TAB', 'Sheets Pending Tab'],
               ['GOOGLE_SHEETS_APPLIED_TAB', 'Sheets Applied Tab'],
               ['OPENAI_MODEL', 'OpenAI Model'],
+              ['OPENAI_WRITER_MODEL', 'OpenAI Writer Model'],
+              ['OPENAI_REVIEW_MODEL', 'OpenAI Review Model'],
+              ['OPENAI_EMBEDDING_MODEL', 'OpenAI Embedding Model'],
+              ['OPENAI_EMBEDDING_API_URL', 'OpenAI Embedding API URL'],
               ['OPENAI_API_URL', 'OpenAI API URL'],
+              ['RESUME_VARIANT_COUNT', 'Resume Variant Count'],
+              ['CONTEXT_ENGINE_TOP_K', 'Context Engine Top K'],
+              ['PIPELINE_EXECUTION_MODE', 'Pipeline Execution Mode'],
+              ['PIPELINE_BROKER_URL', 'Pipeline Broker URL'],
+              ['PIPELINE_MAX_PARALLEL_WRITERS', 'Pipeline Max Parallel Writers'],
+              ['PIPELINE_MAX_PARALLEL_REVIEWS', 'Pipeline Max Parallel Reviews'],
             ].map(([fieldKey, label]) => (
               <label key={fieldKey} className="text-sm text-gray-700">
                 <span className="block mb-1 font-medium">{label}</span>
@@ -4459,6 +6478,57 @@ Added introspection and telemetry modules for full-system observability (CPU sta
                 />
               </label>
             ))}
+          </div>
+
+          <div className="border-t border-gray-200 pt-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-semibold text-gray-800">Pipeline Broker</h3>
+                <p className="text-xs text-gray-500">
+                  Broker backed queue execution for parallel resume writing and review outside the Flask web process.
+                </p>
+              </div>
+              <button
+                onClick={() => loadBrokerStatus()}
+                disabled={brokerLoading}
+                className={`px-3 py-1.5 text-sm rounded border ${brokerLoading ? 'bg-gray-200 text-gray-500 border-gray-200' : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'}`}
+              >
+                {brokerLoading ? 'Loading...' : 'Refresh Broker'}
+              </button>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
+              <div className="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                <div className="text-xs uppercase tracking-wide text-gray-500">Mode</div>
+                <div className="mt-1 text-sm font-semibold text-gray-900">{brokerStatus?.execution_mode || backendSettings.PIPELINE_EXECUTION_MODE}</div>
+              </div>
+              <div className="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                <div className="text-xs uppercase tracking-wide text-gray-500">Broker Enabled</div>
+                <div className="mt-1 text-sm font-semibold text-gray-900">{brokerStatus?.enabled ? 'yes' : 'no'}</div>
+              </div>
+              <div className="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                <div className="text-xs uppercase tracking-wide text-gray-500">Workers</div>
+                <div className="mt-1 text-2xl font-semibold text-gray-900">{brokerStatus?.workers ?? 0}</div>
+              </div>
+              <div className="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                <div className="text-xs uppercase tracking-wide text-gray-500">Queue</div>
+                <div className="mt-1 text-sm font-semibold text-gray-900 font-mono break-all">{brokerStatus?.queue_name || 'resume_pipeline'}</div>
+              </div>
+            </div>
+            <p className="text-xs text-gray-500 break-all">
+              Broker URL: {brokerStatus?.broker_url || backendSettings.PIPELINE_BROKER_URL}
+            </p>
+            {brokerStatus?.worker_names?.length ? (
+              <div className="flex flex-wrap gap-2">
+                {brokerStatus.worker_names.map((workerName) => (
+                  <span key={workerName} className="px-2 py-1 rounded-full border border-gray-200 bg-gray-50 text-xs font-mono text-gray-700">
+                    {workerName}
+                  </span>
+                ))}
+              </div>
+            ) : null}
+            {brokerError && (
+              <p className="text-sm text-red-600">{brokerError}</p>
+            )}
           </div>
 
           <div className="border-t border-gray-200 pt-4 space-y-3">
@@ -4485,6 +6555,72 @@ Added introspection and telemetry modules for full-system observability (CPU sta
             <p className="text-xs text-gray-500">
               Key status: {backendSettings.OPENAI_API_KEY_SET ? 'set on server' : 'not set'}. Leave key blank to keep current value.
             </p>
+          </div>
+
+          <div className="border-t border-gray-200 pt-4 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-lg font-semibold text-gray-800">Context Engine</h3>
+                <p className="text-xs text-gray-500">
+                  Retrieval memory for the writer, reviewers, reviser, and application case Q and A.
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => loadContextEngineStatus()}
+                  disabled={contextEngineLoading}
+                  className={`px-3 py-1.5 text-sm rounded border ${contextEngineLoading ? 'bg-gray-200 text-gray-500 border-gray-200' : 'bg-white text-gray-800 border-gray-300 hover:bg-gray-50'}`}
+                >
+                  {contextEngineLoading ? 'Loading...' : 'Refresh Index'}
+                </button>
+                <button
+                  onClick={() => rebuildContextEngine({ full: true })}
+                  disabled={contextEngineRebuilding}
+                  className={`px-3 py-1.5 text-sm rounded border ${contextEngineRebuilding ? 'bg-gray-200 text-gray-500 border-gray-200' : 'bg-amber-600 text-white border-amber-600 hover:bg-amber-700'}`}
+                >
+                  {contextEngineRebuilding ? 'Rebuilding...' : 'Rebuild Index'}
+                </button>
+              </div>
+            </div>
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-3">
+              <div className="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                <div className="text-xs uppercase tracking-wide text-gray-500">Documents</div>
+                <div className="mt-1 text-2xl font-semibold text-gray-900">{contextEngineStatus?.documents ?? 0}</div>
+              </div>
+              <div className="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                <div className="text-xs uppercase tracking-wide text-gray-500">Top K</div>
+                <div className="mt-1 text-2xl font-semibold text-gray-900">{contextEngineStatus?.top_k ?? backendSettings.CONTEXT_ENGINE_TOP_K}</div>
+              </div>
+              <div className="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                <div className="text-xs uppercase tracking-wide text-gray-500">Embedding Model</div>
+                <div className="mt-1 text-sm font-medium text-gray-900 break-all">{contextEngineStatus?.embedding_model || backendSettings.OPENAI_EMBEDDING_MODEL}</div>
+              </div>
+              <div className="border border-gray-200 rounded-lg p-3 bg-gray-50">
+                <div className="text-xs uppercase tracking-wide text-gray-500">Bootstrap State</div>
+                <div className="mt-1 text-sm font-medium text-gray-900">{contextEngineStatus?.bootstrapped ? 'ready' : 'not bootstrapped'}</div>
+              </div>
+            </div>
+            <div className="border border-gray-200 rounded-lg p-3 bg-white space-y-2">
+              <div className="text-sm font-medium text-gray-800">Indexed Document Kinds</div>
+              {contextEngineStatus?.by_kind && Object.keys(contextEngineStatus.by_kind).length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2">
+                  {Object.entries(contextEngineStatus.by_kind).map(([kind, count]) => (
+                    <div key={kind} className="flex items-center justify-between rounded border border-gray-200 px-3 py-2 text-sm">
+                      <span className="font-mono text-gray-700">{kind}</span>
+                      <span className="text-gray-900 font-semibold">{count}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500">No indexed documents yet.</p>
+              )}
+              <p className="text-xs text-gray-500 break-all">
+                DB Path: {contextEngineStatus?.db_path || 'Unavailable'}
+              </p>
+            </div>
+            {contextEngineError && (
+              <p className="text-sm text-red-600">{contextEngineError}</p>
+            )}
           </div>
 
           <div className="border-t border-gray-200 pt-4 space-y-3">
