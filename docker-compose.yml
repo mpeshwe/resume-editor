@@ -1,8 +1,15 @@
 services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
   backend:
     build:
       context: .
       dockerfile: backend/Dockerfile
+    depends_on:
+      - redis
     ports:
       - "5000:5000"
     environment:
@@ -15,7 +22,46 @@ services:
       FLASK_DEBUG: "1"
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_WRITER_MODEL: ${OPENAI_WRITER_MODEL:-}
+      OPENAI_REVIEW_MODEL: ${OPENAI_REVIEW_MODEL:-}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      OPENAI_EMBEDDING_API_URL: ${OPENAI_EMBEDDING_API_URL:-https://api.openai.com/v1/embeddings}
       OPENAI_API_URL: ${OPENAI_API_URL:-https://api.openai.com/v1/chat/completions}
+      PIPELINE_EXECUTION_MODE: ${PIPELINE_EXECUTION_MODE:-broker}
+      PIPELINE_BROKER_URL: ${PIPELINE_BROKER_URL:-redis://redis:6379/0}
+      PIPELINE_MAX_PARALLEL_WRITERS: ${PIPELINE_MAX_PARALLEL_WRITERS:-3}
+      PIPELINE_MAX_PARALLEL_REVIEWS: ${PIPELINE_MAX_PARALLEL_REVIEWS:-6}
+      SHEETS_CREDENTIALS_PATH: ${SHEETS_CREDENTIALS_PATH:-/app/scripts/credentials.json}
+      GOOGLE_SHEETS_SPREADSHEET_ID: ${GOOGLE_SHEETS_SPREADSHEET_ID:-}
+      GOOGLE_SHEETS_SPREADSHEET_NAME: ${GOOGLE_SHEETS_SPREADSHEET_NAME:-Job Buddy Applications}
+      GOOGLE_SHEETS_PENDING_TAB: ${GOOGLE_SHEETS_PENDING_TAB:-Pending}
+      GOOGLE_SHEETS_APPLIED_TAB: ${GOOGLE_SHEETS_APPLIED_TAB:-Applied}
+    volumes:
+      - ./data/Tailored:/data/Tailored
+
+  pipeline-worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      - redis
+    command: ["celery", "-A", "backend.server:celery_app", "worker", "--loglevel=info", "--concurrency=4", "-Q", "resume_pipeline"]
+    environment:
+      TAILORED_DIR: /data/Tailored
+      CURRENT_DIR: /data/Tailored/current
+      JOB_DESC_PATH: /data/Tailored/job_descriptions.csv
+      APP_SETTINGS_PATH: /data/Tailored/.app_settings.json
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      OPENAI_WRITER_MODEL: ${OPENAI_WRITER_MODEL:-}
+      OPENAI_REVIEW_MODEL: ${OPENAI_REVIEW_MODEL:-}
+      OPENAI_EMBEDDING_MODEL: ${OPENAI_EMBEDDING_MODEL:-text-embedding-3-small}
+      OPENAI_EMBEDDING_API_URL: ${OPENAI_EMBEDDING_API_URL:-https://api.openai.com/v1/embeddings}
+      OPENAI_API_URL: ${OPENAI_API_URL:-https://api.openai.com/v1/chat/completions}
+      PIPELINE_EXECUTION_MODE: ${PIPELINE_EXECUTION_MODE:-broker}
+      PIPELINE_BROKER_URL: ${PIPELINE_BROKER_URL:-redis://redis:6379/0}
+      PIPELINE_MAX_PARALLEL_WRITERS: ${PIPELINE_MAX_PARALLEL_WRITERS:-3}
+      PIPELINE_MAX_PARALLEL_REVIEWS: ${PIPELINE_MAX_PARALLEL_REVIEWS:-6}
       SHEETS_CREDENTIALS_PATH: ${SHEETS_CREDENTIALS_PATH:-/app/scripts/credentials.json}
       GOOGLE_SHEETS_SPREADSHEET_ID: ${GOOGLE_SHEETS_SPREADSHEET_ID:-}
       GOOGLE_SHEETS_SPREADSHEET_NAME: ${GOOGLE_SHEETS_SPREADSHEET_NAME:-Job Buddy Applications}

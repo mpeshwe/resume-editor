@@ -3,3 +3,5 @@ flask-cors==4.0.0
 PyMuPDF==1.24.10
 gspread==5.12.4
 google-auth==2.35.0
+chromadb==1.0.20
+celery[redis]==5.4.0
